@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 KEYCHAIN_SERVICE = "canvas-api-token"
 USER_AGENT = "oh-my-days-canvas-deadlines/1.0 (personal, read-only)"
 MAX_MESSAGE = 200  # the bot's quick-capture limit
+IMPORT_BATCH = 8  # the most tasks one /import adds
 KINDS = {"assignment", "quiz", "discussion_topic"}
 
 # Words the bot's capture grammar reads as a date or time. A title containing
@@ -180,6 +181,11 @@ def main() -> None:
         action="store_true",
         help="lead the title with the module code instead of filing into a module list",
     )
+    parser.add_argument(
+        "--one-per-message",
+        action="store_true",
+        help="one message per task instead of /import batches",
+    )
     parser.add_argument("--fixture", help=argparse.SUPPRESS)  # offline testing
     args = parser.parse_args()
 
@@ -251,10 +257,23 @@ def main() -> None:
     overdue = [r for r in rows if r[0] < now]
 
     def show(group: list[tuple[datetime, str, str | None]]) -> None:
+        if args.one_per_message:
+            for _, message, original in group:
+                print(message)
+                if original:
+                    print(f"  ↳ shortened from: {original}")
+            return
+        # Each batch is one message to the bot: /import, then its lines.
+        batches = [group[i : i + IMPORT_BATCH] for i in range(0, len(group), IMPORT_BATCH)]
+        for n, batch in enumerate(batches, 1):
+            print(f"## Batch {n} of {len(batches)}")
+            print("/import")
+            for _, message, _original in batch:
+                print(message)
+            print()
         for _, message, original in group:
-            print(message)
             if original:
-                print(f"  ↳ shortened from: {original}")
+                print(f"↳ {message.split(' by ')[0]}: shortened from {original}")
 
     print(f"# {len(upcoming)} upcoming from {args.host}, through {end:%a %-d %b %Y}\n")
     show(upcoming)
