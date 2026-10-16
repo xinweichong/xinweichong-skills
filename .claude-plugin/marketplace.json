@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "xinweichong-skills",
+  "description": "Chong Xin Wei's personal marketplace of Claude Code plugins and skills",
+  "owner": {
+    "name": "Chong Xin Wei",
+    "url": "https://github.com/xinweichong"
+  },
+  "plugins": [
+    {
+      "name": "studying",
+      "description": "Study-notes tooling: lecture-notes/slides-to-cheatsheet conversion, cheatsheet condensing, fact/reasoning verification against lecture slides, Obsidian same-file backlinking, lecture-slide deep explanations, and Canvas deadlines as Oh My Days reminder messages",
+      "source": "./studying",
+      "category": "productivity",
+      "author": {
+        "name": "Chong Xin Wei",
+        "url": "https://github.com/xinweichong"
+      },
+      "homepage": "https://github.com/xinweichong/xinweichong-skills/tree/main/studying"
+    }
+  ]
+}

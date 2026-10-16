@@ -1,0 +1,238 @@
+% Cheatsheet template for the to-cheatsheet skill.
+% Copy this file, rename its content, and fill in following SKILL.md's workflow.
+% Compile with scripts/compile.sh (plain pdflatex, no shell-escape needed).
+%
+% Style target: dense, print-ready reference sheet -- near-zero margins, small
+% tight-leaded body text, full-width black-banner top-level sections (auto-numbered),
+% colored bold subsections/subsubsections (also auto-numbered). Matches a reference
+% cheatsheet style the user validated (extremely tight margins, ~6.5pt body text,
+% minimal bullet indent, real tables for parallel short data instead of stacked bullets).
+
+\documentclass[8pt,landscape]{extarticle}
+% extsizes' extarticle only ships size .clo files for 8pt+ -- there is no native
+% "5pt" class option. To get a genuinely small body font, take the 8pt class (as a
+% known base to compute header \fontsize values off, see below) and override
+% \normalsize directly.
+
+\usepackage[a4paper,margin=0.05in,landscape]{geometry}
+% 0.05in is the current validated baseline (tighter than an earlier 0.2in default)
+% -- confirmed printable by the user at this margin. Still close to zero, so if
+% adapting this template for a different printer/binding setup, confirm it prints
+% without clipping before trusting it blindly.
+\usepackage{multicol}
+\setlength{\columnsep}{0.4em}
+\setlength{\columnseprule}{0.2pt}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+% Only \midrule is used anywhere in this template now -- see the table-rules note
+% near the example section: \toprule/\bottomrule are never used, to save the extra
+% vertical padding they add above/below every table.
+\usepackage{array}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[T1]{fontenc}
+
+% --- Body text: small and tight-leaded (validated baseline: 5pt/6pt) ---
+\renewcommand{\normalsize}{\fontsize{5}{6}\selectfont}
+\normalsize
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5pt}
+\pagestyle{empty}
+
+% --- Compact lists: minimal left indent, zero inter-item spacing ---
+% leftmargin must comfortably fit the widest label (e.g. "1." or "10.") plus
+% labelsep -- if too small, enumitem lets the label protrude left past the
+% column's own text edge with no clipping, which at multicol's narrow column
+% width visibly overlaps the column rule and the previous column's trailing
+% text. Confirmed via a rendered test; do not shrink leftmargin below this to
+% chase density -- it silently breaks list rendering rather than erroring.
+\setlist{nosep, leftmargin=1.3em, labelsep=0.3em, itemsep=0pt, topsep=0pt, partopsep=0pt, parsep=0pt}
+
+\definecolor{sectioncolor}{RGB}{0,70,140}
+% Header-level colors: each level distinct, and none reused elsewhere (black banner, gray notes, purple math, red review box).
+\definecolor{subsubcolor}{RGB}{200,90,0}   % \subsubsection (X.Y.Z): burnt orange
+\definecolor{riheadcolor}{RGB}{0,120,115}   % \rihead run-in labels (unnumbered): teal
+\definecolor{notecolor}{RGB}{110,110,110}
+
+% --- Header sizes: explicit \fontsize values scaled off the body size above, NOT ---
+% --- extsizes' \small/\footnotesize/\large.                                     ---
+% Those class-relative commands are FIXED absolute sizes baked into the 8pt class's
+% .clo file (small=7pt, footnotesize=6pt, large=10pt) -- they do NOT scale when
+% \normalsize is overridden above, so using them here would silently decouple the
+% header/body size relationship the moment the body font is tuned again.
+% Instead each header size below is body_size * a fixed ratio, carried over from the
+% original 6.5pt-body baseline this template was validated against:
+%   cheatsection ~= 1.54 * body   (10pt / 6.5pt)   -- banner, must read from a distance
+%   subsection   ~= 1.08 * body   (7pt   / 6.5pt)  -- just barely larger than body
+%   subsubsection ~= 0.92 * body  (6pt   / 6.5pt)  -- deliberately SMALLER than body;
+%                                                      relies on bold+color, not size,
+%                                                      to stand out, saving vertical space
+% Current body = 5pt, so: cheatsection 7.5pt, subsection 5.5pt, subsubsection 4.5pt
+% (leading kept at roughly 1.2x each, matching the body's 5/6 ratio).
+% If \normalsize's point size changes again, rescale these three by (new_size / 5).
+
+% --- Top-level sections: full-width black banner, auto-numbered, own counter step. ---
+% Implemented as a manual command (not \titleformat{\section}'s box syntax) because
+% titlesec's label gets typeset in \color{white} BEFORE the colorbox background starts,
+% making the number invisible (white-on-white) if you try to box label+title via
+% titleformat's format/before-code hooks. refstepcounter{section} keeps \thesection,
+% and therefore \subsection/\subsubsection auto-numbering, working normally.
+\setcounter{secnumdepth}{3}
+\newcommand{\cheatsection}[1]{%
+  \par\addvspace{3pt}%
+  \refstepcounter{section}%
+  \setcounter{subsection}{0}%
+  \setcounter{subsubsection}{0}%
+  \noindent\colorbox{black}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{white}\bfseries\fontsize{7.5}{9}\selectfont\strut\thesection\quad #1\strut}}%
+  \par\addvspace{2pt}%
+}
+
+% --- Subsections / subsubsections: colored bold, auto-numbered, no box, near-zero spacing ---
+\titleformat{\subsection}
+  {\normalfont\bfseries\color{sectioncolor}\fontsize{5.5}{6.5}\selectfont}
+  {\thesubsection}{0.5em}{}
+\titlespacing{\subsection}{0pt}{2pt}{1pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\bfseries\color{subsubcolor}\fontsize{4.5}{5.5}\selectfont}
+  {\thesubsubsection}{0.4em}{}
+\titlespacing{\subsubsection}{0pt}{1pt}{0.5pt}
+
+% --- Code blocks: small monospace, no external tool dependency (no minted) ---
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  framesep=1pt,
+  xleftmargin=0pt,
+  columns=fullflexible,
+  aboveskip=1pt,
+  belowskip=1pt,
+}
+% listings defaults aboveskip/belowskip to \medskipamount (~6pt plus/minus stretch)
+% -- roughly a full line's height at this body size, which reads as a big dead gap
+% above/below every code block. Pinned to 1pt to match the tight spacing used
+% everywhere else in this template (e.g. \cheatsection's \addvspace amounts).
+
+% --- Elaboration macro: added explanation for terse bullets. ---
+% Distinct style (italic, muted gray), no explicit "[note]" label per user preference.
+\newcommand{\note}[1]{{\itshape\color{notecolor} #1}}
+
+% --- Run-in heading: a 4th/5th-level label that doesn't deserve its own line. ---
+% Renders as an inline bold-colored label directly in the paragraph flow -- no
+% \subsubsection line break, no \titlespacing vertical gap. Use for short, one-off
+% definitional labels where a real \subsubsection would burn a full line's height
+% for one sentence of content. See SKILL.md (to-cheatsheet step 7, and
+% condense-cheatsheet step 3) for when to reach for this over \subsubsection.
+\newcommand{\rihead}[1]{\textbf{\color{riheadcolor}#1}}
+
+% --- Low-confidence formula transcription flag. ---
+% Renders a red-bordered highlight so it's unmissable in the PDF; also list these
+% explicitly back to the user in chat (see SKILL.md step 3/9) with the source image path.
+\newcommand{\needsreview}[1]{\fcolorbox{red}{yellow!15}{$\displaystyle #1$}}
+% Text (non-math) version, e.g. for an uncertain diagram caption:
+\newcommand{\needsreviewtext}[1]{\fcolorbox{red}{yellow!15}{#1}}
+
+\begin{document}
+% Starred multicols* (not plain multicols) -- plain multicols balances the LAST
+% page of columns evenly across all of them, which for a printed handout means
+% every column gets a little overflow and you have to flip the page and hunt
+% across all 4 columns to find the continuation. multicols* fills sequentially
+% instead: earlier pages pack full height as normal, and only the truly final
+% page's overflow lands in as few columns as it needs (ideally just the first),
+% leaving the rest of that last page's columns empty. Confirmed via a rendered
+% test -- do not revert to plain multicols for a print-oriented cheatsheet.
+\begin{multicols*}{4}
+
+% ============================================================
+% EXAMPLE SECTION -- delete once you understand the pattern.
+% Use \cheatsection{...} for top-level topics (was \section*{...} previously).
+% Use real \subsection{...} / \subsubsection{...} -- they auto-number off \cheatsection.
+% ============================================================
+
+\cheatsection{Cache Coherence}
+
+\subsection{MESI Protocol}
+\textbf{States:} Modified, Exclusive, Shared, Invalid.
+\note{A cache line can only be in one state at a time; state
+transitions happen on both local CPU actions and bus snoops.}
+
+% Short, flat, parallel items: inline instead of one-per-line itemize to use
+% horizontal space instead of stacking vertically wasted whitespace.
+Write to Shared $\Rightarrow$ invalidate, go Modified. Read miss on Invalid $\Rightarrow$ bus read, go Shared/Exclusive.
+
+Average memory access time:
+\[
+  \text{AMAT} = t_{hit} + \text{MissRate} \times t_{miss}
+\]
+
+% Example of a flagged low-confidence transcription -- from a blurry screenshot:
+\[
+  \needsreview{P_{miss} = 1 - \left(1 - \frac{1}{N}\right)^{k}}
+\]
+
+% Run-in heading: a one-sentence definitional label that doesn't need its own
+% \subsubsection line. Compare to the real \subsubsection below it, which is used
+% because that block has enough content (a table) to warrant standing on its own.
+\rihead{Directory-based protocol:} used instead of snooping when the interconnect
+isn't a shared bus (e.g. mesh/torus), since not every cache can observe every
+transaction.
+
+\subsubsection{State Table}
+% Table sizing: this multicol column is ~7.27cm wide at this template's baseline
+% (a4 landscape, 0.05in margins, 4 columns, 0.4em columnsep -- confirmed via
+% \typeout{\the\linewidth} inside multicols). For a 2-column label+value table with
+% an auto-width `l` label column, size the value column p{5.8cm} to fill the rest
+% of that width exactly (validated: compiles with 0 overfull-hbox warnings). If
+% margins, font size, or column count ever change, redo that \linewidth measurement
+% before reusing 5.8cm blindly.
+%
+% Table rules: NEVER \toprule/\bottomrule -- they add avoidable vertical padding
+% above/below every table. Use \midrule only if the table has an actual header row
+% (like this one); a table with no header row (see the BFS/UCS/DFS-style attribute
+% tables in SKILL.md's guidance) gets no rules at all.
+\begin{tabular}{@{}lp{5.8cm}@{}}
+  State & Meaning \\
+  \midrule
+  Uncached & No cache holds the line \\
+  Shared & One or more caches hold it read-only \\
+  Modified & Exactly one cache holds it writable \\
+\end{tabular}
+
+% A 2-row, single-line-per-row table like the one above is a borderline case --
+% it's shown here as a table for illustration, but per SKILL.md step 7, something
+% this skinny often reads faster (and wastes less space) as bolded-label prose
+% instead, e.g.: \textbf{Uncached:} no cache holds the line; \textbf{Modified:}
+% exactly one cache holds it writable. Reserve real tabular for 3+ columns or
+% enough rows that column alignment actually earns its keep.
+
+\subsubsection{Wide Comparison Table}
+% A genuinely multi-column table (e.g. several algorithms/options compared side by
+% side) whose natural content is narrower than the full column width -- DO NOT wrap
+% it in \resizebox{\linewidth}{!}{...} to stretch it. \resizebox scales the whole
+% table including its glyphs, so a short table (like this one) gets blown up past
+% the document's body font size -- it'll visibly stand out as "too big" against
+% everything else on the page. Use tabular* with @{\extracolsep{\fill}} instead:
+% it stretches the SPACING between columns to fill \linewidth, keeping the font at
+% the document's normal size.
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+ & MSI & MESI & MOESI \\
+\midrule
+States & 3 & 4 & 5 \\
+\end{tabular*}
+
+\begin{lstlisting}
+if (state == MODIFIED) invalidate_and_writeback();
+\end{lstlisting}
+
+% Image kept as a figure (diagram/architecture picture, not a formula):
+% \includegraphics[width=\linewidth]{path/to/diagram.png}
+
+% ============================================================
+
+\end{multicols*}
+\end{document}

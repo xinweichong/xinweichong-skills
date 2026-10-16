@@ -1,0 +1,34 @@
+{
+  "skill_name": "explain-slides",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Explain the slides at Lectures/2. n-grams.pdf in detail, go slide by slide.",
+      "expected_output": "A saved explanations/2. n-grams.md file (plus a short chat recap) that walks the n-gram lecture slide by slide in connected prose: defines n-gram language models, explains the MLE/count-based probability formulas term-by-term, covers smoothing techniques with the reasoning behind each, and narrates any diagrams/examples, ending with a synthesis paragraph tying the lecture together.",
+      "files": ["Lectures/2. n-grams.pdf"],
+      "assertions": [
+        "output_file_saved: a markdown explanation file was saved to disk (not just printed in chat)",
+        "substantial_length: the explanation file is long enough to reflect real per-slide depth, not a summary (rough proxy: >2000 words for a 43-slide deck)",
+        "formulas_in_math_notation: n-gram probability / MLE / smoothing formulas appear rendered as LaTeX math ($...$ or $$...$$), not just described in prose",
+        "reasoning_language_present: explanation includes justification language (e.g. 'because', 'why', 'the reason', 'this solves') rather than only restating slide bullets",
+        "closing_synthesis_present: the file ends with a synthesis/overall-narrative section tying the lecture's ideas together, not just ending after the last slide's explanation",
+        "chat_recap_is_short: the chat-facing response is a short recap (not a full duplicate of the file's content)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Explain the slides at Lectures/6. masked_LM.pdf in detail, go slide by slide.",
+      "expected_output": "A saved explanations/6. masked_LM.md file (plus a short chat recap) that walks the masked language modeling lecture slide by slide in connected prose: explains the masked-LM pretraining objective, any architecture/formula slides (e.g. BERT-style masking, [MASK] token mechanics, loss function) term-by-term, narrates diagrams, and ends with a synthesis paragraph.",
+      "files": ["Lectures/6. masked_LM.pdf"],
+      "assertions": [
+        "output_file_saved: a markdown explanation file was saved to disk (not just printed in chat)",
+        "substantial_length: the explanation file is long enough to reflect real per-slide depth, not a summary (rough proxy: >1800 words for a 41-slide deck)",
+        "formulas_in_math_notation: any masked-LM loss/objective formulas appear rendered as LaTeX math ($...$ or $$...$$), not just described in prose",
+        "diagrams_narrated: any architecture/masking diagrams are described in terms of what flows into what, not just labeled",
+        "reasoning_language_present: explanation includes justification language (e.g. 'because', 'why', 'the reason', 'this solves') rather than only restating slide bullets",
+        "closing_synthesis_present: the file ends with a synthesis/overall-narrative section tying the lecture's ideas together",
+        "chat_recap_is_short: the chat-facing response is a short recap (not a full duplicate of the file's content)"
+      ]
+    }
+  ]
+}
