@@ -63,7 +63,7 @@ This skill reads a **read-only** Canvas personal access token from the macOS Key
 
 If the token expires or is revoked, Canvas returns 401 — just repeat step 1–2 with a fresh token.
 
-**Oh My Days specifics:** this skill's output format targets the [Oh My Days](https://ohmy.day) Telegram bot's quick-capture grammar (`<MODULE> <title> by <date> <time>`). If you use a different reminders app, the skill is still useful for pulling structured Canvas deadlines — only the final message format in `skills/canvas-deadlines/SKILL.md`'s "Format reference" section is Oh My Days-specific and would need adjusting for another target.
+**Oh My Days specifics:** this skill's output format targets the [Oh My Days](https://ohmy.day) Telegram bot's quick-capture grammar (`<title> by <date> <time> to <MODULE>`), filing each task into a bot list named after its module, so create one list per module first. A task whose list doesn't exist isn't rejected: the bot folds `to <MODULE>` into the title and files it in Inbox. Pass `--no-module-lists` to put the module code at the start of the title instead (`<MODULE> <title> by <date> <time>`), or `--list NAME` to file everything into one list. If you use a different reminders app, the skill is still useful for pulling structured Canvas deadlines — only the final message format in `skills/canvas-deadlines/SKILL.md`'s "Format reference" section is Oh My Days-specific and would need adjusting for another target.
 
 ## Conventions these skills share
 

@@ -1,6 +1,6 @@
 {
   "name": "studying",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Study-notes tooling: lecture-notes/slides-to-cheatsheet conversion, cheatsheet condensing, fact/reasoning verification against lecture slides, Obsidian same-file backlinking, lecture-slide deep explanations, and Canvas deadlines as Oh My Days reminder messages",
   "author": {
     "name": "Chong Xin Wei",

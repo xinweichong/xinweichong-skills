@@ -20,7 +20,8 @@ Turn the user's Canvas deadlines into quick-capture messages they send to the Oh
    | `--days N` | a different horizon than 120 days |
    | `--course CS2040S` (repeatable) | only some modules |
    | `--overdue` | past-due work they haven't submitted |
-   | `--list NAME` | the tasks filed into a list; the list must already exist in the bot, or the bot folds "to NAME" into the title |
+   | `--list NAME` | every task filed into one list instead of its module's list |
+   | `--no-module-lists` | a module that has no list in the bot yet: its code leads the title instead |
    | `--host` / `--tz` | a Canvas other than `canvas.nus.edu.sg`, or a zone other than Singapore |
 
    Done when the script prints its `# N upcoming` header, or exits with an error.
@@ -36,10 +37,10 @@ Turn the user's Canvas deadlines into quick-capture messages they send to the Oh
 3. Show the messages exactly as printed, in a code block, one per line, so each copies cleanly. Then, briefly:
    - any `↳ shortened from:` lines: the title held a day or time word the bot would misread, so it was removed; the user can edit the message before sending if the removed words mattered;
    - the `# Skipped:` counts;
-   - that each message is sent separately (the bot refuses several requests in one message), and that the bot's reply with Undo confirms each.
+   - that each message is sent separately (the bot refuses several requests in one message), and that the bot's reply names the list it used, with Undo if a list name didn't match.
 
    Done when every printed message is in the code block unchanged.
 
 ## Format reference
 
-Messages follow the bot's capture grammar, verified against it: `<MODULE> <title> by <Ddd D Mmm[ YYYY]> <h[:mm]am|pm>`. The module code leads the title rather than using `to <list>`, because an unknown list name silently becomes part of the title. Times are in the user's zone; the year appears only when it isn't this year.
+Messages follow the bot's capture grammar, verified against it: `<title> by <Ddd D Mmm[ YYYY]> <h[:mm]am|pm> to <MODULE>`, filing each task into the bot list named after its module. The user keeps one list per module, so every `to <MODULE>` names an existing list; a missing one is not an error to the bot, which folds "to <MODULE>" into the title and files the task in Inbox. When the user says a module has no list yet, rerun with `--no-module-lists`, which puts the code at the start of the title instead. Times are in the user's zone; the year appears only when it isn't this year.

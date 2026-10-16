@@ -3,9 +3,9 @@
 
 Reads the Canvas planner (GET /api/v1/planner/items) with a personal access
 token and prints one message per assignment, quiz or graded discussion, ready
-to send to the bot one at a time:
+to send to the bot one at a time, filed into the list named after its module:
 
-    CS2040S Problem Set 4 by Fri 23 Oct 11:59pm
+    Problem Set 4 by Fri 23 Oct 11:59pm to CS2040S
 
 Read-only: it only ever sends GET requests. The token comes from the macOS
 Keychain (service "canvas-api-token", account = the Canvas host) or, failing
@@ -173,7 +173,12 @@ def main() -> None:
     parser.add_argument(
         "--list",
         dest="to_list",
-        help="add 'to <LIST>' to every message; the list must already exist in the bot",
+        help="file every task into this one list instead of its module's list",
+    )
+    parser.add_argument(
+        "--no-module-lists",
+        action="store_true",
+        help="lead the title with the module code instead of filing into a module list",
     )
     parser.add_argument("--fixture", help=argparse.SUPPRESS)  # offline testing
     args = parser.parse_args()
@@ -227,9 +232,14 @@ def main() -> None:
         title, changed = safe_title(plannable.get("title") or plannable.get("name") or "")
         if not title:
             title, changed = "Assignment", True
-        message = f"{course} {title} by {when(due, now)}".strip()
+        # Each module has a list of its own name in the bot; an unknown list name
+        # would fold into the title, so --no-module-lists keeps the code there instead.
         if args.to_list:
-            message += f" to {args.to_list}"
+            message = f"{course} {title} by {when(due, now)} to {args.to_list}".strip()
+        elif course and not args.no_module_lists:
+            message = f"{title} by {when(due, now)} to {course}"
+        else:
+            message = f"{course} {title} by {when(due, now)}".strip()
         if len(message) > MAX_MESSAGE:
             skipped["too long"] += 1
             continue
