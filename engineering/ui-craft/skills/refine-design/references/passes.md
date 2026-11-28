@@ -63,7 +63,7 @@ Laws: [visual-hierarchy](../../../references/laws/attention/visual-hierarchy.md)
 - One interface family plus at most one partner.
 - 3–5 sizes from a scale with ≥ 1.2 ratio; weights 400 and 500, 600 for rare emphasis (*default*; heavy display weights are fine when the brand is bold).
 - Hierarchy from size and colour before weight.
-- Sentence case for labels; no wide-tracked uppercase labels (firm).
+- Sentence case for labels; no wide-tracked uppercase labels (firm when nobody chose them; a design source that specifies them as a signature, e.g. a mono departure-board voice for times and metadata, overrides this — then check only that they stay in their documented role and size).
 - No negative tracking below 16px (firm); tight tracking only for display sizes.
 - Numbers: `tabular-nums`, one format across the screen.
 - Italic for emphasis is discouraged (*default*); real italics for titles and quotations are fine.
@@ -141,6 +141,8 @@ Render at 375, 768, 1280 and 1920 in light and dark (if the app has both). Check
 - [ ] What already works is listed
 - [ ] Measure script re-run mentally against the proposed values: contrast, distinct counts, arbitrary values
 - [ ] Swap test: with another product's name, would the proposed screen still fit? If yes, push the direction harder
+- [ ] Sibling products: if the owner has other products (ask, or look for sibling repos and links to them), check the swap test against those too, and that each product's name is written as its own brand commits (case, spacing)
+- [ ] Findings that rest on invented fixture data were checked against what the server can actually return (view builders, types, tests); impossible states are dropped, not reported
 
 ---
 

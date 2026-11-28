@@ -3,13 +3,14 @@
 //
 //   node measure.mjs [paths...] [--json]          static scan of source files (default: .)
 //   node measure.mjs contrast <fg> <bg>            contrast ratio of two colours (hex, rgb(), hsl())
-//   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--storage-state auth.json] [--json]
+//   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--storage-state auth.json] [--playwright-from <dir>] [--wait ms] [--json]
 //                                                  --storage-state: a Playwright storage-state file for signed-in pages
 //                                                  rendered audit; needs `playwright` resolvable from the
 //                                                  current project (npm i -D playwright). Skipped if missing.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname, relative } from "node:path";
 import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes("--json");
@@ -67,17 +68,19 @@ if (argv[0] === "contrast") {
 if (argv.includes("--url")) {
   const url = argv[argv.indexOf("--url") + 1];
   const vp = (argv.includes("--viewport") ? argv[argv.indexOf("--viewport") + 1] : "1280x800").split("x").map(Number);
+  // Playwright from: --playwright-from <dir>, $UI_CRAFT_PLAYWRIGHT, the current project, then global installs.
+  const dirs = [argv.includes("--playwright-from") ? argv[argv.indexOf("--playwright-from") + 1] : null, process.env.UI_CRAFT_PLAYWRIGHT, process.cwd()];
+  try { dirs.push(execSync("npm root -g", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim()); } catch {}
   let chromium;
-  try {
-    const req = createRequire(join(process.cwd(), "noop.js"));
-    ({ chromium } = req("playwright"));
-  } catch {
-    try {
-      ({ chromium } = createRequire(join(process.cwd(), "noop.js"))("@playwright/test"));
-    } catch {
-      console.log(asJson ? JSON.stringify({ skipped: "playwright not installed" }) : "rendered audit skipped: playwright is not resolvable from this project (npm i -D playwright && npx playwright install chromium). Static scan and `npx playwright screenshot` still work.");
-      process.exit(0);
+  for (const dir of dirs.filter(Boolean)) {
+    for (const pkg of ["playwright", "@playwright/test"]) {
+      try { ({ chromium } = createRequire(join(dir, "noop.js"))(pkg)); break; } catch {}
     }
+    if (chromium) break;
+  }
+  if (!chromium) {
+    console.log(asJson ? JSON.stringify({ skipped: "playwright not installed" }) : "rendered audit skipped: playwright not found (project, --playwright-from <dir>, $UI_CRAFT_PLAYWRIGHT or a global install). Install with: npm i -D playwright && npx playwright install chromium. Static scan and `npx playwright screenshot` still work.");
+    process.exit(0);
   }
   let browser;
   try {
@@ -94,6 +97,8 @@ if (argv.includes("--url")) {
   const context = await browser.newContext({ viewport: { width: vp[0], height: vp[1] }, colorScheme: argv.includes("--dark") ? "dark" : "light", storageState });
   const page = await context.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
+  // Let entrance animations and theme fades settle before reading colours.
+  await page.waitForTimeout(argv.includes("--wait") ? +argv[argv.indexOf("--wait") + 1] : 1500);
   const report = await page.evaluate(() => {
     const sel = (el) => {
       const parts = [];
@@ -127,6 +132,40 @@ if (argv.includes("--url")) {
       }
       return acc && acc.a > 0 ? { r: acc.r * acc.a + 255 * (1 - acc.a), g: acc.g * acc.a + 255 * (1 - acc.a), b: acc.b * acc.a + 255 * (1 - acc.a), a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
     };
+    // What is actually painted under the text: the element stack at its centre, not its ancestors.
+    // Catches backgrounds drawn by absolutely positioned siblings (active pills), canvases and images,
+    // and skips text that is clipped or covered (split flaps, offscreen tiles). Offscreen text falls back to ancestors.
+    const paintedBg = (el) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return bgOf(el);
+      const stack = document.elementsFromPoint(x, y);
+      const i = stack.findIndex((e) => e === el || el.contains(e));
+      if (i === -1) return { hidden: true };
+      for (const e of stack.slice(0, i)) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        if (!el.contains(e) && c && c.a >= 0.99) return { hidden: true };
+      }
+      // Canvases and media with pointer-events: none are missing from the stack; find them by position.
+      const media = [...document.querySelectorAll("canvas, video, img, iframe")].find((m) => {
+        if (el.contains(m)) return false;
+        const q = m.getBoundingClientRect();
+        return q.width > 0 && x >= q.left && x <= q.right && y >= q.top && y <= q.bottom && getComputedStyle(m).visibility !== "hidden";
+      });
+      if (media) return { image: true, kind: media.tagName.toLowerCase() };
+      let acc = null;
+      for (const e of stack.slice(i)) {
+        if (["CANVAS", "VIDEO", "IMG", "IFRAME"].includes(e.tagName)) return { image: true, kind: e.tagName.toLowerCase() };
+        const cs = getComputedStyle(e);
+        if (cs.backgroundImage !== "none") return { image: true, kind: "background-image" };
+        const c = parse(cs.backgroundColor);
+        if (c && c.a > 0) {
+          acc = !acc ? c : { r: acc.r * acc.a + c.r * (1 - acc.a), g: acc.g * acc.a + c.g * (1 - acc.a), b: acc.b * acc.a + c.b * (1 - acc.a), a: acc.a + c.a * (1 - acc.a) };
+          if (acc.a >= 0.99) return acc;
+        }
+      }
+      return acc && acc.a > 0 ? { r: acc.r * acc.a + 255 * (1 - acc.a), g: acc.g * acc.a + 255 * (1 - acc.a), b: acc.b * acc.a + 255 * (1 - acc.a), a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+    };
     const visible = (el) => {
       const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0;
@@ -145,9 +184,9 @@ if (argv.includes("--url")) {
       out.fontFamilies[fam] = (out.fontFamilies[fam] || 0) + 1;
       out.textColors[cs.color] = (out.textColors[cs.color] || 0) + 1;
       if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(text)) continue;
-      const fg = parse(cs.color), bg = bgOf(el);
-      if (!fg) continue;
-      if (bg.image) { if (out.overImage.length < 30) out.overImage.push({ el: sel(el), text: text.slice(0, 40) }); continue; }
+      const fg = parse(cs.color), bg = paintedBg(el);
+      if (!fg || bg.hidden) continue;
+      if (bg.image) { if (out.overImage.length < 30) out.overImage.push({ el: sel(el), text: text.slice(0, 40), kind: bg.kind || "background-image" }); continue; }
       const f = fg.a < 1 ? { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) } : fg;
       const [hi, lo] = [L(f), L(bg)].sort((a, b) => b - a);
       const ratio = (hi + 0.05) / (lo + 0.05);
@@ -163,7 +202,7 @@ if (argv.includes("--url")) {
       const label = ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && (el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)));
       if (label) r = label.getBoundingClientRect();
       if (!inlineLink && (r.width < 24 || r.height < 24)) out.smallTargets.push({ el: sel(el), w: Math.round(r.width), h: Math.round(r.height) });
-      const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.textContent.trim() || [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("")).trim();
+      const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.textContent.trim() || [...(el.labels || [])].map((l) => l.textContent).join("").trim() || [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("")).trim();
       if (["A", "BUTTON"].includes(el.tagName) && !name) out.unnamedControls.push({ el: sel(el) });
       if (["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && !["submit", "button", "reset", "image"].includes(el.type)) {
         const labelled = el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`));
@@ -191,7 +230,7 @@ if (argv.includes("--url")) {
     console.log(`distinct font sizes: ${n(report.fontSizes)} · font families: ${Object.keys(report.fontFamilies).join(", ")} · text colours: ${n(report.textColors)}\n`);
     const list = (title, arr, fmt) => { if (arr.length) { console.log(`## ${title} (${arr.length})`); arr.slice(0, 25).forEach((x) => console.log("- " + fmt(x))); if (arr.length > 25) console.log(`- … ${arr.length - 25} more`); console.log(); } };
     list("Low contrast text", report.lowContrast, (x) => `${x.ratio}:1 (need ${x.need}) ${x.size} ${x.color} · "${x.text}" · ${x.el}`);
-    list("Text over an image or gradient (check contrast manually)", report.overImage, (x) => `"${x.text}" · ${x.el}`);
+    list("Text over an image, gradient or canvas (check contrast on the screenshot)", report.overImage, (x) => `[${x.kind}] "${x.text}" · ${x.el}`);
     list("Targets under 24px", report.smallTargets, (x) => `${x.w}×${x.h} · ${x.el}`);
     list("Buttons/links without accessible name", report.unnamedControls, (x) => x.el);
     list("Inputs without label", report.unlabelledInputs, (x) => `${x.el}${x.placeholder ? ` (placeholder "${x.placeholder}")` : ""}`);
@@ -203,7 +242,7 @@ if (argv.includes("--url")) {
 
 // ---------- static scan ----------
 const EXT = new Set([".tsx", ".jsx", ".ts", ".js", ".mjs", ".vue", ".svelte", ".astro", ".html", ".css", ".scss", ".sass", ".less", ".mdx"]);
-const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".output", "out", "coverage", ".turbo", ".vercel", "vendor", "docs"]);
+const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".output", "out", "coverage", ".turbo", ".vercel", "vendor", "docs", "generated", "__generated__"]);
 const roots = argv.filter((a) => !a.startsWith("--"));
 if (!roots.length) roots.push(".");
 const files = [];
@@ -211,7 +250,7 @@ const walk = (p) => {
   let st;
   try { st = statSync(p); } catch { return; }
   if (st.isDirectory()) { for (const f of readdirSync(p)) if (!SKIP.has(f) && !f.startsWith(".")) walk(join(p, f)); }
-  else if (EXT.has(extname(p)) && !/\.(min|test|spec|stories)\./.test(p) && st.size < 1_000_000) files.push(p);
+  else if (EXT.has(extname(p)) && !/\.(min|test|spec|stories|gen|generated)\./.test(p) && st.size < 1_000_000) files.push(p);
 };
 roots.forEach(walk);
 
@@ -236,7 +275,7 @@ const CHECKS = [
   ["emoji", "Emoji in UI source", /\p{Extended_Pictographic}/gu],
   ["exclamation", "Exclamation mark in UI text", /(?<=[>"'`])[^<>"'`{}\n]*[A-Za-z]!+(?=[\s\p{Extended_Pictographic}\uFE0F]*[<"'`])/gu],
   ["hype", "Hype word", /\b(supercharge[sd]?|seamless(ly)?|unlock(s|ed)?|effortless(ly)?|magical?|revolutioni[sz]e[sd]?|game[- ]chang(ing|er)|next[- ]level|cutting[- ]edge|AI[- ]powered|blazing(ly)?[- ]fast|unleash(es|ed)?|elevate[sd]?|empower(s|ed)?)\b/gi],
-  ["fake-data", "Placeholder data", /\$?123,456|\blorem ipsum\b|\[(name|x|company|user)\]|\bJohn Doe\b/gi],
+  ["fake-data", "Placeholder data", /\$?123,456|\b[Ll]orem ipsum\b|(?<=["'`][^"'`<>\n]*)\[(Name|X|Company|User|Your [A-Za-z ]+)\]|\bJohn Doe\b/g],
   ["em-dash", "Em dash", /—/g],
   ["separator-tic", "Middle-dot separator", / · /g],
   ["arrow-tic", "Arrow glyph in text", /→/g],

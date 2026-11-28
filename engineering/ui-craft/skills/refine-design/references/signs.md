@@ -20,7 +20,7 @@ A sign only counts with evidence. One gradient on a real brand logo is a brand; 
 ## Type
 
 - **Heavy headings** at 700–900 → 400–600, hierarchy from size and colour. `[measure]` `font-bold`, `font-extrabold`, `font-black` on headings · [visual-hierarchy](../../../references/laws/attention/visual-hierarchy.md)
-- **Uppercase tracked labels** (`NAVIGATION`, `TOTAL REVENUE`) → sentence case, normal tracking. `[measure]` `uppercase tracking-wide(r|st)` · [visual-hierarchy](../../../references/laws/attention/visual-hierarchy.md)
+- **Uppercase tracked labels** (`NAVIGATION`, `TOTAL REVENUE`) → sentence case, normal tracking. Not a sign when the design source specifies them as a signature voice in a defined role. `[measure]` `uppercase tracking-wide(r|st)` · [visual-hierarchy](../../../references/laws/attention/visual-hierarchy.md)
 - **Too many sizes and weights** → 3–5 sizes from a scale, two or three weights. `[measure]` distinct font-size and weight counts · [weber-fechner](../../../references/laws/attention/weber-fechner.md)
 - **Flat hierarchy**: heading and body sizes less than 1.2× apart → widen the scale. `[measure]` · [visual-hierarchy](../../../references/laws/attention/visual-hierarchy.md)
 - **Mixed number formats** (`$48,210` next to `$124,860.40`, `07`, `7.0`) → one format, `tabular-nums`. `[render]` · [similarity](../../../references/laws/perception/similarity.md)

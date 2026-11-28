@@ -6,7 +6,7 @@ Both ui-craft skills read their defaults from the project, never from a house st
 
 Look in this order and stop at the first that gives a usable answer for each part (brief, direction, tokens). Parts can come from different places.
 
-1. `DESIGN.md` or `design.md` at the repo root, then `docs/`. Also follow any pointer to a design doc from `AGENTS.md`, `CLAUDE.md` or the README.
+1. `DESIGN.md` or `design.md` at the repo root, then any `docs/*design*.md` (e.g. `docs/DESIGN-SYSTEM.md`). Also follow any pointer to a design doc from `PRODUCT.md`, `AGENTS.md`, `CLAUDE.md` or the README, and read `.impeccable/` direction files when present.
 2. Token and theme sources in code:
    - Tailwind v4 `@theme` blocks and CSS custom properties on `:root` / `.dark` (often `globals.css`, `app.css`, `index.css`)
    - `tailwind.config.*` `theme.extend`
@@ -27,7 +27,7 @@ If `DESIGN.md` itself specifies slop (e.g. "primary: linear-gradient(violet, blu
 
 ## 3. The context brief
 
-Six fields. Infer each from the request, README, marketing copy, routes, data models and existing UI. Mark each field `inferred` or `confirmed`.
+Six fields. Infer each from the request, README, marketing copy, routes, data models and existing UI. A `PRODUCT.md` (impeccable's product schema: Users, Product Purpose, Operating Context, Brand Commitments) usually answers most fields directly; quote it rather than re-inferring. Mark each field `inferred` or `confirmed`.
 
 - **Product**: what it does and for whom, one plain sentence.
 - **Users and expertise**: novice / mixed / expert; any accessibility needs known.
