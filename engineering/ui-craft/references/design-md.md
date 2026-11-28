@@ -1,6 +1,6 @@
 # DESIGN.md: the project's design source of truth
 
-Both ui-craft skills read their defaults from the project, never from a house style. `DESIGN.md` is where the project's design intent lives: who it's for, what it should feel like, which tokens express that, and which laws matter for it. This file says how to find it, how to create it, and how to check it.
+ui-craft reads a project's design intent from the project, never from a house style. `DESIGN.md` holds it: who the product is for, what it should feel like, which tokens express that, which laws matter, and which deliberate choices look like slop but aren't. `/ui-craft:init` creates it; `ui-plan`, `refine-design` and the slop guard read it.
 
 ## 1. Find the design source
 
@@ -15,19 +15,19 @@ Look in this order and stop at the first that gives a usable answer for each par
    - font imports (`next/font`, `@fontsource/*`, Google Fonts links)
 3. The rendered UI and its components, as a last resort: infer the scale actually in use (run `skills/refine-design/scripts/measure.mjs` for counts).
 
-Record where each part came from. When tokens live in code, `DESIGN.md` points to that file and records roles and reasons; it does not copy the values, so there is one source of truth for each value.
+Record where each part came from. When tokens live in code, `DESIGN.md` points to that file and records roles and reasons; it does not copy the values, so each value has one source of truth. When the design source is another file (e.g. `docs/DESIGN-SYSTEM.md`), `DESIGN.md` can be a short file that points to it and adds only the brief, the laws in play and the allow list.
 
 ## 2. Judge what you found
 
-A found value is a **brand** when someone chose it deliberately and it isn't a slop tell: a real logo colour, a licensed or distinctive typeface, a documented palette. Keep brands. Build around them.
+A found value is a **brand** when someone chose it deliberately and it isn't a slop tell: a real logo colour, a licensed or distinctive typeface, a documented palette, a documented signature (a mono departures-board voice, a brand gradient on one named component). Keep brands. Build around them, and list any that match a slop check in the allow list (§6).
 
 A found value is a **default** when nobody chose it: framework or template defaults (Inter or Geist from a starter, shadcn's stock zinc/slate, Tailwind `indigo-500`), or values that match the tells in `skills/refine-design/references/signs.md` (violet-to-blue gradients, sparkle marks, the too-safe tasteful set). Defaults can be replaced; propose, don't apply.
 
-If `DESIGN.md` itself specifies slop (e.g. "primary: linear-gradient(violet, blue)", "font: Inter" with no reason), the proposal includes a **Suggested DESIGN.md edits** section with the old line, the new line and why.
+If `DESIGN.md` itself specifies slop (e.g. "primary: linear-gradient(violet, blue)", "font: Inter" with no reason), propose the edit: old line, new line, why.
 
 ## 3. The context brief
 
-Six fields. Infer each from the request, README, marketing copy, routes, data models and existing UI. A `PRODUCT.md` (impeccable's product schema: Users, Product Purpose, Operating Context, Brand Commitments) usually answers most fields directly; quote it rather than re-inferring. Mark each field `inferred` or `confirmed`.
+Seven fields. Infer each from the request, README, marketing copy, routes, data models and existing UI. A `PRODUCT.md` (impeccable's product schema: Users, Product Purpose, Operating Context, Brand Commitments) usually answers most fields directly; quote it rather than re-inferring. Mark each field `inferred` or `confirmed`.
 
 - **Product**: what it does and for whom, one plain sentence.
 - **Users and expertise**: novice / mixed / expert; any accessibility needs known.
@@ -54,18 +54,14 @@ Banned character words: clean, modern, sleek, minimal, premium. They describe ev
 
 ## 5. Stop 2: propose the taste choices
 
-From the chosen feel and world, propose. Never apply a default silently.
+From the chosen feel and world, propose. Never apply a default silently. Skip any part a real brand already settles.
 
 - **Type**: 2–3 pairings from [type.md](type.md), each with a one-line reason tied to the character words. Include the project's current font as an option when it's a brand.
 - **Accent**: 2–3 accent options taken from the world (not from trend), each with its hex, a contrast check against the surfaces, and where it will be used.
 - **Neutral ramp**: graphite, warm or ink (examples in `skills/refine-design/references/tokens.md`), or a custom tint toward the world. Apps and dashboards stay near-grey.
 - **Density**: compact / comfortable / spacious, with the row height and base padding each implies.
 
-Both stops together are the only interruption. Ask both in one go when the person has already given the feel.
-
-## 6. Write DESIGN.md
-
-After stop 2, write or update `DESIGN.md` at the repo root (or where the existing one lives) in this shape:
+## 6. DESIGN.md shape
 
 ```markdown
 # Design
@@ -96,15 +92,34 @@ Values live in `<path>` (if they exist in code). Roles and reasons:
 - Baseline: accessibility-pour, visual-hierarchy, cognitive-load, fitts-law, jakobs-law, proximity, similarity, system-status
 - Also for this product: <slug>: why (from the brief)
 
+## ui-craft allow
+Deliberate choices that match a slop check. One per line: `- <check> [in <path fragment>]: why`.
+- hue-gradient in SpectrumCard: the brand spectrum, once per screen
+- uppercase-tracked: Fragment Mono labels are the departures-board voice
+
 ## Decisions
 - YYYY-MM-DD: decision and reason
 ```
 
-When creating it as part of `refine-design` or a manual `design-laws` run, writing it is part of the approved stops. Any later change to an existing `DESIGN.md` goes through the proposal file first.
+Check names for the allow list are the measure script's ids: `hue-gradient`, `gradient-text`, `glow`, `blur-blob`, `glass`, `transition-all`, `loop-animation`, `hover-scale`, `outline-none`, `uppercase-tracked`, `heavy-weight`, `small-tight-tracking`, `side-tab`, `div-onclick`, `img-no-alt`, `emoji`, `exclamation`, `hype`, `fake-data`, `off-grid`. An entry without `in` allows the check everywhere; keep that for true brand voices.
 
-## 7. When to run this flow
+## 7. The instructions block
 
-- **Manual `design-laws` or `refine-design` run**: always. Reuse an existing `DESIGN.md` and skip any stop it already answers.
-- **`design-laws` auto-triggered during building**: scale to the change.
-  - Small edit to an existing screen: use `DESIGN.md` if present, otherwise infer tokens from the code around the change and match them. No stops.
-  - New screen, new flow or new project: if no `DESIGN.md` exists, offer once to create one (stops 1 and 2). If declined, infer and continue; don't offer again in the same session.
+`init` writes this block into the project's agent instructions so every agent sees the rules on every turn, with no skill trigger needed. The markers let `init` update it in place and switch on the slop guard hook.
+
+```markdown
+<!-- ui-craft:start -->
+## UI work (ui-craft)
+- Follow DESIGN.md: its tokens, components and direction. Values not in it come from the surrounding code, never from a template.
+- Every UI change keeps the baseline laws: accessibility (WCAG 2.2 AA), visual hierarchy, proximity, similarity, Fitts (targets ≥ 24px, 44px on touch), Jakob (conventions), cognitive load, system status (loading, empty, error states).
+- New screen, flow or feature: plan it with `/ui-craft:ui-plan` before building.
+- Before calling UI work done: `/ui-craft:refine-design quick` on what changed.
+- A slop guard checks changed UI lines when you stop; fix what it reports or add a reasoned entry to DESIGN.md's `ui-craft allow`.
+<!-- ui-craft:end -->
+```
+
+Where it goes: `CLAUDE.md` if it's the only instructions file; `AGENTS.md` if both exist and `CLAUDE.md` points to it; otherwise ask which to use (creating `CLAUDE.md` if neither exists and the person agrees).
+
+## 8. When DESIGN.md is missing
+
+`ui-plan` and `refine-design` never run the stops themselves. Without `DESIGN.md` they say once that `/ui-craft:init` sets the project up, then continue with values inferred by §1–3, marked as inferred in their output. Small edits made outside any skill follow the code around them.

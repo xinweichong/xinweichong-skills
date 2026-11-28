@@ -1,12 +1,23 @@
 {
   "name": "ui-craft",
-  "version": "1.1.0",
-  "description": "Frontend design for coding agents: intent-driven UX laws applied while building UI, and a refine-design audit that finds AI-slop tells and usability gaps and proposes evidence-backed fixes",
+  "version": "2.0.0",
+  "description": "Frontend design for coding agents: set up a project's design source once, plan new screens with UX laws as concrete decisions, audit UI for AI-slop and usability gaps with evidence, and a Stop-hook slop guard on changed UI",
   "author": {
     "name": "Chong Xin Wei",
     "url": "https://github.com/xinweichong"
   },
   "homepage": "https://github.com/xinweichong/xinweichong-skills/tree/main/engineering/ui-craft",
   "license": "MIT",
-  "keywords": ["frontend", "ui", "ux", "design", "laws-of-ux", "ai-slop", "accessibility", "audit"]
+  "keywords": [
+    "accessibility",
+    "ai-slop",
+    "audit",
+    "design",
+    "design-system",
+    "frontend",
+    "hooks",
+    "laws-of-ux",
+    "ui",
+    "ux"
+  ]
 }

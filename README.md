@@ -29,7 +29,7 @@ To update later:
 | Plugin | Description |
 |---|---|
 | [`studying`](./studying) | Study-notes tooling — notes/slides → LaTeX cheatsheets, cheatsheet condensing, fact-checking notes against lecture slides, Obsidian same-file backlinking, deep lecture-slide explanations, and Canvas deadlines → Oh My Days reminders. |
-| [`ui-craft`](./engineering/ui-craft) | Frontend design for coding agents — intent-driven UX laws applied while building UI, and a `refine-design` audit that finds AI-slop tells and usability gaps and proposes evidence-backed fixes. |
+| [`ui-craft`](./engineering/ui-craft) | Frontend design for coding agents — one-time design setup, UI plans with UX laws as decisions, a full slop-and-usability audit, and a Stop-hook slop guard on changed UI. |
 
 Each plugin has its own `README.md` with what it does, any setup/initialization it needs, and requirements.
 

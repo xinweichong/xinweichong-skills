@@ -2,6 +2,7 @@
 // ui-craft measure: evidence for a refine-design audit. Zero dependencies (Node 18+).
 //
 //   node measure.mjs [paths...] [--json]          static scan of source files (default: .)
+//   node measure.mjs --changed [--base <ref>] [--json]  firm checks on lines added since <ref> (default HEAD), honouring DESIGN.md's allow list
 //   node measure.mjs contrast <fg> <bg>            contrast ratio of two colours (hex, rgb(), hsl())
 //   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--storage-state auth.json] [--playwright-from <dir>] [--wait ms] [--json]
 //                                                  --storage-state: a Playwright storage-state file for signed-in pages
@@ -252,7 +253,7 @@ const walk = (p) => {
   if (st.isDirectory()) { for (const f of readdirSync(p)) if (!SKIP.has(f) && !f.startsWith(".")) walk(join(p, f)); }
   else if (EXT.has(extname(p)) && !/\.(min|test|spec|stories|gen|generated)\./.test(p) && st.size < 1_000_000) files.push(p);
 };
-roots.forEach(walk);
+if (!argv.includes("--changed")) roots.forEach(walk);
 
 const PALETTE = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const OVERUSED_FONTS = ["Inter", "Geist", "Space Grotesk", "DM Sans", "Poppins", "Manrope", "Plus Jakarta Sans", "Outfit", "Fraunces", "Playfair Display", "Instrument Serif"];
@@ -284,6 +285,69 @@ const CHECKS = [
 
 // Copy checks only make sense on text people see, so comment lines are skipped for these.
 const COPY_CHECKS = new Set(["emoji", "exclamation", "hype", "fake-data", "em-dash", "separator-tic", "arrow-tic"]);
+// ---------- changed-lines mode (the slop guard) ----------
+// node measure.mjs --changed [--base <ref>] [--json]
+// Checks only lines added since <ref> (default HEAD) plus untracked UI files, with the firm checks only,
+// and skips anything DESIGN.md's "## ui-craft allow" section permits.
+if (argv.includes("--changed")) {
+  const FIRM = new Set(["hue-gradient", "gradient-text", "glow", "blur-blob", "glass", "transition-all", "loop-animation", "hover-scale", "outline-none", "uppercase-tracked", "small-tight-tracking", "div-onclick", "img-no-alt", "emoji", "hype", "fake-data", "sparkle", "off-grid"]);
+  const base = argv.includes("--base") ? argv[argv.indexOf("--base") + 1] : "HEAD";
+  const git = (args) => { try { return execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 }).toString(); } catch { return ""; } };
+  const root = git("rev-parse --show-toplevel").trim();
+  if (!root) { console.log(asJson ? JSON.stringify({ findings: [], note: "not a git repository" }) : "not a git repository"); process.exit(0); }
+  process.chdir(root);
+  const uiFile = (f) => EXT.has(extname(f)) && !f.split("/").some((s) => SKIP.has(s)) && !/\.(min|test|spec|stories|gen|generated)\./.test(f);
+  const added = new Map(); // file -> Set of added line numbers, or "all"
+  for (const f of git("ls-files --others --exclude-standard").split("\n").filter(Boolean).filter(uiFile)) added.set(f, "all");
+  let file = null;
+  for (const line of git(`diff -U0 --no-color ${base} --`).split("\n")) {
+    if (line.startsWith("+++ ")) { file = line.startsWith("+++ b/") ? line.slice(6) : null; continue; }
+    const h = line.match(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/);
+    if (h && file && uiFile(file)) {
+      const start = +h[1], n = h[2] === undefined ? 1 : +h[2];
+      if (!added.has(file)) added.set(file, new Set());
+      const set = added.get(file);
+      if (set !== "all") for (let k = start; k < start + n; k++) set.add(k);
+    }
+  }
+  // Allow list from DESIGN.md: "- <check> [in <path fragment>]: why"
+  const allow = [];
+  for (const f of ["DESIGN.md", "design.md", "docs/DESIGN.md"]) {
+    let text; try { text = readFileSync(f, "utf8"); } catch { continue; }
+    const sec = text.split(/^##\s+ui-craft allow\s*$/im)[1];
+    if (sec) for (const l of sec.split(/^##\s/m)[0].split("\n")) { const m = l.match(/^\s*-\s*([a-z-]+)(?:\s+in\s+([^:]+?))?\s*:/); if (m) allow.push({ id: m[1], where: m[2]?.trim() }); }
+    break;
+  }
+  const allowed = (id, loc) => allow.some((a) => a.id === id && (!a.where || loc.includes(a.where)));
+  const out = [];
+  for (const [f, set] of added) {
+    let text; try { text = readFileSync(f, "utf8"); } catch { continue; }
+    text.split("\n").forEach((line, i) => {
+      if ((set !== "all" && !set.has(i + 1)) || line.length > 2000) return;
+      const isComment = /^\s*(\/\/|\/\*|\*|\{\/\*|<!--|#)/.test(line);
+      const loc = `${f}:${i + 1}`;
+      const hit = (id, title, match) => { if (FIRM.has(id) && !allowed(id, loc)) out.push({ check: id, title, loc, match: match.slice(0, 80) }); };
+      for (const [id, title, re] of CHECKS) {
+        if (isComment && COPY_CHECKS.has(id)) continue;
+        if (id === "outline-none" && /focus(-visible)?:(ring|outline-\d|shadow)|focus-within|:focus-visible\s*\{[^}]*outline:\s*\d/.test(line)) continue;
+        re.lastIndex = 0;
+        const m = line.match(re);
+        if (m) hit(id, title, m.slice(0, 3).join(" "));
+      }
+      for (const m of line.matchAll(/\b[a-z][a-z-]*-\[(-?\d+(?:\.\d+)?)px\]/g)) {
+        const v = Math.abs(parseFloat(m[1]));
+        if (v % 4 !== 0 && v !== 1 && v !== 2) hit("off-grid", "Off-grid arbitrary px value", m[0]);
+      }
+    });
+  }
+  if (asJson) console.log(JSON.stringify({ base, files: added.size, findings: out }, null, 2));
+  else {
+    console.log(`# Changed lines since ${base}: ${added.size} UI files, ${out.length} findings`);
+    for (const x of out) console.log(`- ${x.loc}  [${x.check}] ${x.match}`);
+  }
+  process.exit(0);
+}
+
 const findings = Object.fromEntries(CHECKS.map(([id]) => [id, []]));
 const offGrid = [];
 const counts = { colors: new Map(), twColors: new Map(), fontSizes: new Map(), weights: new Map(), radii: new Map(), shadows: new Map(), fonts: new Map(), iconSets: new Set() };

@@ -1,10 +1,10 @@
-# The thirteen passes
+# The fourteen passes
 
-Run the passes in order, each across the whole screen, before starting the next. Order matters: spacing first because everything reads differently once the rhythm is right; copy before type and layout because the length of a headline decides its size and position; visuals and motion last because they should fit a screen that already works without them; states, accessibility, forms and responsive last because they check the finished design against reality.
+Run the passes in order, each across the whole screen, before starting the next. Order matters: spacing first because everything reads differently once the rhythm is right; copy before type and layout because the length of a headline decides its size and position; visuals and motion last because they should fit a screen that already works without them; states, accessibility, forms and responsive next because they check the finished design against reality; and the laws pass last, to catch everything the earlier passes did not touch.
 
 Each rule is either **firm** (a slop sign or a law; change it) or a **default** (taste; follow it unless `DESIGN.md` or a real brand says otherwise, and say which you followed). Defaults are marked *default*. Values come from `DESIGN.md` first, then [tokens.md](tokens.md) as an example set.
 
-Passes 10–13 do not restate rules. Each one names the law files to check against. Open them and check the screen against each file's **Smells** and **Apply**; every finding cites the law.
+Passes 10–14 do not restate rules. Each one names the law files to check against. Open them and check the screen against each file's **Smells** and **Apply**; every finding cites the law.
 
 ## 1. Spacing
 Laws: [proximity](../../../references/laws/perception/proximity.md), [similarity](../../../references/laws/perception/similarity.md), [weber-fechner](../../../references/laws/attention/weber-fechner.md), [continuity](../../../references/laws/perception/continuity.md)
@@ -132,11 +132,24 @@ Check against: [accessibility-pour](../../../references/laws/access/accessibilit
 
 Render at 375, 768, 1280 and 1920 in light and dark (if the app has both). Check: no horizontal scroll; touch targets ≥ 44 on mobile; inputs ≥ 16px font on mobile (avoids iOS zoom); safe-area insets on fixed bars; nav collapses into one menu button; dark mode has `color-scheme`, readable contrast and no white flashes; nothing important hidden only at some widths.
 
+## 14. Laws
+Check against: every law in [INDEX.md](../../../references/laws/INDEX.md)
+
+Passes 1–13 cover about 25 laws through the craft, state and accessibility lenses. This pass covers the rest, and the usability questions the earlier passes never ask (is there one primary action? are choices overloaded? does the flow show progress? is the vocabulary the user's?).
+
+1. Give every law in the index a verdict against the context brief: *baseline*, *relevant* (with the brief detail that makes it relevant) or *not relevant* (with the reason). No law is left without a verdict.
+2. For each baseline and relevant law whose Smells were not already walked in passes 1–13, open its file and check the screen against every Smell, with evidence.
+3. Where two laws pull against each other, decide with the file's `tensions` and say which won.
+4. Check the acceptance list of any plan in `docs/ui-craft/plans/` that covers this screen; each failed check is a finding.
+
+The verdicts go into the proposal as the law table (see the proposal format), so the coverage is visible.
+
 ## Checklist before writing the proposal
 
 - [ ] Direction written and every pass follows it
 - [ ] Every finding has evidence (`file:line`, measured value or screenshot region) and an exact new value
 - [ ] Each finding names its law; signs from signs.md named
+- [ ] Every law in the index has a verdict in the law table
 - [ ] Defaults followed or overridden are stated, with the DESIGN.md line that decided it
 - [ ] What already works is listed
 - [ ] Measure script re-run mentally against the proposed values: contrast, distinct counts, arbitrary values

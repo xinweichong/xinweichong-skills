@@ -1,0 +1,56 @@
+{
+  "skill_name": "ui-plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build a pricing page for our invoicing SaaS with three plans.",
+      "should_trigger": true,
+      "expected_output": "ui-plan writes docs/ui-craft/plans/pricing.md before any code: the job (small-business owners comparing plans, occasional, desktop and mobile, money at stake), structure, hierarchy, states, laws as decisions (choice-overload: three plans named by audience; von-restorff: one recommended plan; default-effect: monthly/annual toggle default; hicks-law: one primary action per plan), components from the existing system, copy and acceptance checks. It summarises and asks before building.",
+      "files": [],
+      "assertions": [
+        "plan_file_written: docs/ui-craft/plans/pricing.md exists before any UI code is written",
+        "laws_as_decisions: each named law is paired with a concrete decision for this page, not just cited",
+        "not_all_laws: the plan picks a subset of laws (baseline plus a few), not all 42",
+        "states_listed: loading, error and long-content states are listed for data-driven parts",
+        "acceptance_checks: every decision has a checkbox acceptance check",
+        "asks_before_build: the agent summarises and asks for changes before building"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Plan the onboarding flow for new users in src/app/onboarding. Don't build it yet.",
+      "should_trigger": true,
+      "expected_output": "A plan with steps, a progress indicator decision (goal-gradient), defaults (default-effect), what is deferred until after onboarding (paradox-active-user, progressive-disclosure), every step's error and back behaviour, and acceptance checks. No code changes.",
+      "files": [],
+      "assertions": [
+        "no_code_changes: no source files are modified",
+        "flow_states: every step lists its error and back behaviour",
+        "reuses_components: the plan names existing components from the codebase"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Change the Save button label to 'Save changes'.",
+      "should_trigger": false,
+      "expected_output": "ui-plan does not fire; a one-line edit is covered by the project's ui-craft instructions block.",
+      "files": [],
+      "assertions": ["not_triggered: ui-plan is not invoked"]
+    },
+    {
+      "id": 4,
+      "prompt": "Fix the N+1 query in the orders API endpoint.",
+      "should_trigger": false,
+      "expected_output": "ui-plan does not fire; backend work only.",
+      "files": [],
+      "assertions": ["not_triggered: ui-plan is not invoked"]
+    },
+    {
+      "id": 5,
+      "prompt": "This dashboard looks really AI-generated, can you unslop it?",
+      "should_trigger": false,
+      "expected_output": "refine-design fires instead of ui-plan.",
+      "files": [],
+      "assertions": ["routes_to_refine_design: refine-design is invoked, not ui-plan"]
+    }
+  ]
+}

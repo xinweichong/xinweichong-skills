@@ -1,10 +1,10 @@
 # Proposal file format
 
-Both skills write audits in this format so the result can feed any workflow: applied by the agent on confirmation, turned into issues, handed to another agent, or worked through by hand. Every item is a self-contained checkbox task.
+`refine-design` writes its audits in this format so the result can feed any workflow: applied by the agent on confirmation, turned into issues, handed to another agent, or worked through by hand. Every item is a self-contained checkbox task.
 
 ## Location
 
-`docs/ui-craft/<screen>-refine.md` for `refine-design`, `docs/ui-craft/<screen>-laws.md` for a manual `design-laws` audit. `<screen>` is a short kebab-case name (`dashboard`, `pricing`, `onboarding-flow`). If the file exists, add a new dated section on top rather than overwriting.
+`docs/ui-craft/<screen>-refine.md`. `<screen>` is a short kebab-case name (`dashboard`, `pricing`, `onboarding-flow`, or `app` for a whole-app audit). If the file exists, add a new dated section on top rather than overwriting.
 
 ## Severity
 
@@ -16,7 +16,7 @@ Both skills write audits in this format so the result can feed any workflow: app
 ## Template
 
 ```markdown
-# <Screen>: <refine-design | design-laws> audit — YYYY-MM-DD
+# <Screen>: refine-design audit — YYYY-MM-DD
 
 **Source:** files / URL / screenshot · **Rendered at:** 375, 768, 1280, 1920 · light/dark · **DESIGN.md:** found / created / missing
 **Counts:** P0 n · P1 n · P2 n · P3 n
@@ -24,8 +24,14 @@ Both skills write audits in this format so the result can feed any workflow: app
 ## Direction
 Product · Character · World · Moments · Signature (from DESIGN.md, or as approved in this run)
 
-## Laws applied
-Baseline plus the extra laws chosen for this screen, one line each on why.
+## Laws
+Every law in the index, from pass 14. Not-relevant rows keep the reason, so coverage can be checked.
+
+| Law | Verdict | Why | Findings |
+|---|---|---|---|
+| fitts-law | baseline | — | P2 ×1 |
+| hicks-law | relevant | 6 actions on the Plan toolbar, occasional users | P1 ×1 |
+| steering-law | not relevant | no hover menus or sliders | — |
 
 ## What already works
 Things to keep, so nobody "fixes" them. 3–6 bullets.

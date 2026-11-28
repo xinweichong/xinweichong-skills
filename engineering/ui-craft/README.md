@@ -1,11 +1,11 @@
 # ui-craft
 
-Frontend design for coding agents, in two parts:
+Frontend design for coding agents, as one loop: **set up once, plan before building, audit after**. Underneath sit 42 UX laws written around their *intent* (why they hold, when they matter, when they don't, concrete rules, and smells an auditor can see) and a detailed catalog of AI-slop tells.
 
-- **`design-laws`**: 42 UX laws written around their *intent* (why they hold, when they matter, when they don't, concrete rules, and smells an auditor can see). When an agent builds or changes UI, it picks the laws that fit the users and the goal, builds with them, and reviews against their smells. Invoked by hand, it runs a full usability audit.
-- **`refine-design`**: an audit for AI-slop tells and usability gaps in an existing screen. It measures, checks a detailed slop catalog, agrees a direction with you, runs thirteen passes, and writes a proposal of exact, evidence-backed changes, each tied to the law it serves. It offers to apply the proposal; you can also take it into your own workflow.
-
-Both read the project's design intent from `DESIGN.md` and existing tokens, never from a house style.
+- **`init`**: run once per project. Agrees the context brief, feel and tokens, writes `DESIGN.md` (with an allow list for deliberate brand choices), and adds a short UI block to `CLAUDE.md`/`AGENTS.md` that every agent follows on every turn.
+- **`ui-plan`**: before building a new screen, flow or feature. Writes a plan with structure, hierarchy, every state, the laws turned into concrete decisions, components, copy and acceptance checks.
+- **`refine-design`**: the audit. Measures, checks the slop catalog, runs fourteen passes ending in a verdict on every law, and writes a proposal of exact, evidence-backed changes. It offers to apply them; you can also take the proposal into your own workflow. `quick` checks only what changed.
+- **Slop guard** (Stop hook): in projects set up with `init`, checks the UI lines Claude just changed for firm tells (gradient text, removed focus outlines, `transition-all`, emoji, hype words, off-grid values…) and sends them back before Claude finishes.
 
 ## Install
 
@@ -14,25 +14,32 @@ Both read the project's design intent from `DESIGN.md` and existing tokens, neve
 /plugin install ui-craft@xinweichong-skills
 ```
 
+Then, in each project: `/ui-craft:init`.
+
 ## Skills
 
 | Skill | Fires | What you get |
 |---|---|---|
-| `ui-craft:design-laws` | Automatically when an agent builds or changes UI; manually with `/ui-craft:design-laws` for an audit | While building: a short note of the laws applied and smells fixed. As an audit: `docs/ui-craft/<screen>-laws.md` |
-| `ui-craft:refine-design` | When you ask to unslop, refine, polish or de-AI a screen, or share a URL or screenshot to critique; manually with `/ui-craft:refine-design` | `docs/ui-craft/<screen>-refine.md`, then an offer to apply |
+| `ui-craft:init` | Only when you run it, once per project (again when the brand changes) | `DESIGN.md`, a `ui-craft` block in `CLAUDE.md`/`AGENTS.md`, slop guard switched on |
+| `ui-craft:ui-plan` | When you ask to plan or build a new screen, flow or feature; or `/ui-craft:ui-plan` | `docs/ui-craft/plans/<feature>.md`, then a check of its acceptance list after the build |
+| `ui-craft:refine-design` | When you ask to audit, unslop, polish or de-AI UI, or share a URL or screenshot to critique; or `/ui-craft:refine-design [quick]` | `docs/ui-craft/<screen>-refine.md` with a verdict for every law, then an offer to apply |
+
+Small edits need no skill: the `init` block keeps the baseline in every agent's context, and the slop guard checks the result.
 
 ## How it works
 
-**DESIGN.md is the source of truth.** The skills look for `DESIGN.md`, then theme and token files (Tailwind `@theme`, CSS variables, theme objects), then the rendered UI. Values someone chose deliberately count as brand and are kept. Values nobody chose (starter fonts, stock palettes, slop tells) are proposed for replacement, never swapped silently. If `DESIGN.md` itself specifies slop, the proposal includes suggested edits to it.
+**DESIGN.md is the source of truth.** `init` finds the design source (`DESIGN.md`, `docs/*design*.md`, `PRODUCT.md`, then theme and token files, then the rendered UI). Values someone chose deliberately count as brand and are kept; values nobody chose (starter fonts, stock palettes, slop tells) are proposed for replacement, never swapped silently. Brand choices that look like slop (a signature gradient, an uppercase mono voice) go on DESIGN.md's `ui-craft allow` list, which the audit and the guard both honour.
 
-**Two stops, at most.** For a manual run, or a new screen without `DESIGN.md`:
+**Questions are asked once, in `init`.**
 
 1. Approve the inferred context brief (users, primary job, frequency, device, stakes) and pick a feel from 3–4 options derived from the product.
-2. Pick from 2–3 type pairings, accents and densities proposed for that feel.
+2. Pick from 2–3 type pairings, accents and densities proposed for that feel, skipping anything a real brand already settles.
 
-The answers are written to `DESIGN.md` so later runs skip the questions. Small edits never stop to ask.
+`ui-plan` and `refine-design` read the answers and never re-ask.
 
-**Laws are chosen, not blanketed.** Eight laws are always on (accessibility, visual hierarchy, cognitive load, Fitts, Jakob, proximity, similarity, system status). Others are matched to the brief through each law's *Use when*, *skip when* and *tensions*.
+**The slop guard only runs where you opted in.** It does nothing unless the project's instructions file carries the `ui-craft` block. It checks lines added since the last commit, blocks once per new finding, and after that shows a warning instead of blocking again.
+
+**Laws are chosen when planning, and all checked when auditing.** Eight laws are always on (accessibility, visual hierarchy, cognitive load, Fitts, Jakob, proximity, similarity, system status). `ui-plan` picks the others that fit through each law's *Use when*, *skip when* and *tensions*; `refine-design` gives every law a verdict so nothing is silently skipped.
 
 **Findings need evidence.** `refine-design` ships a zero-dependency measurement script:
 
@@ -40,6 +47,7 @@ The answers are written to `DESIGN.md` so later runs skip the questions. Small e
 node skills/refine-design/scripts/measure.mjs src/            # static scan
 node skills/refine-design/scripts/measure.mjs contrast "#85858b" "#141415"
 node skills/refine-design/scripts/measure.mjs --url http://localhost:3000 --viewport 375x812 --dark
+node skills/refine-design/scripts/measure.mjs --changed       # firm checks on lines added since HEAD (what the guard runs)
 ```
 
 The static scan reports arbitrary off-grid values, gradients, glows, emoji, hype words, focus outlines removed, looping animation, `div onClick`, and counts of distinct colours, sizes, weights, radii, shadows, fonts and icon sets. The `--url` audit (needs Playwright in the project) adds computed contrast, target sizes, unnamed controls, unlabelled inputs, heading skips and horizontal overflow. Screenshots use the Playwright CLI (`npx playwright screenshot`).
@@ -55,19 +63,23 @@ The static scan reports arbitrary off-grid values, gradients, glows, emoji, hype
 ui-craft/
 ├── references/
 │   ├── laws/            # 42 law files in 9 groups, TEMPLATE.md, generated INDEX.md
-│   ├── design-md.md     # DESIGN.md discovery, brief, stops, format
+│   ├── design-md.md     # DESIGN.md discovery, brief, stops, shape, allow list, instructions block
 │   ├── proposal-format.md
 │   ├── type.md          # type pairings and overused faces
 │   └── SOURCES.md       # upstream sources and versions reviewed
-├── scripts/build-laws-index.mjs   # validates law files, regenerates INDEX.md
+├── hooks/hooks.json     # Stop hook → scripts/slop-guard.mjs
+├── scripts/
+│   ├── build-laws-index.mjs   # validates law files, regenerates INDEX.md
+│   └── slop-guard.mjs         # the Stop hook; no-op unless the project ran init
 └── skills/
-    ├── design-laws/
+    ├── init/
+    ├── ui-plan/
     └── refine-design/   # SKILL.md, references (signs, passes, tokens, visuals), scripts/measure.mjs
 ```
 
 ### Adding a law
 
-Copy `references/laws/TEMPLATE.md` to `references/laws/<group>/<slug>.md`, fill it in, and run `node scripts/build-laws-index.mjs`. The script validates slugs, sections and cross-links, then regenerates the index both skills read.
+Copy `references/laws/TEMPLATE.md` to `references/laws/<group>/<slug>.md`, fill it in, and run `node scripts/build-laws-index.mjs`. The script validates slugs, sections and cross-links, then regenerates the index that `ui-plan` and `refine-design` read.
 
 ### Keeping it current
 

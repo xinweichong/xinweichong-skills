@@ -24,7 +24,7 @@ Around one in six people live with a significant disability, and everyone is tem
 
 WCAG organises it under four principles. **Perceivable**: people can see or hear the content (contrast, text alternatives, captions, not relying on colour alone). **Operable**: people can use it with any input (keyboard, switch, voice, touch; target sizes; no traps; enough time). **Understandable**: language, behaviour and errors are clear and predictable. **Robust**: it works with assistive technologies, which mostly means semantic HTML and correct ARIA.
 
-This file is the shared source for the accessibility checks in both skills. It lists the WCAG 2.2 AA criteria most often broken in frontend code, phrased as checks.
+This file is the shared source for the accessibility checks in ui-plan and refine-design. It lists the WCAG 2.2 AA criteria most often broken in frontend code, phrased as checks.
 
 ## When it matters
 Always. Stakes rise for public services, health, finance, education and anything with a legal accessibility obligation.

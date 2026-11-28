@@ -1,6 +1,6 @@
 # Law file template
 
-Copy the block below to `references/laws/<group>/<slug>.md`, fill every section, then run `node scripts/build-laws-index.mjs` from the plugin root. The script validates the file (slug, group, sections, links, related and tension slugs) and regenerates [INDEX.md](INDEX.md). Nothing else needs to change: both skills find laws only through the index. A new group needs one entry in the script's `GROUPS` map.
+Copy the block below to `references/laws/<group>/<slug>.md`, fill every section, then run `node scripts/build-laws-index.mjs` from the plugin root. The script validates the file (slug, group, sections, links, related and tension slugs) and regenerates [INDEX.md](INDEX.md). Nothing else needs to change: ui-plan and refine-design find laws only through the index. A new group needs one entry in the script's `GROUPS` map.
 
 Write about the **intent** first. An agent that understands *why* a law holds can apply it to a screen this file never imagined, and can tell when the law does not apply. Rules and values come after the intent and serve it.
 

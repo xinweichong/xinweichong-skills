@@ -1,0 +1,16 @@
+{
+  "description": "ui-craft slop guard: when Claude stops, check UI lines changed in this turn for firm slop and accessibility tells. Only active in projects set up with /ui-craft:init.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/slop-guard.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

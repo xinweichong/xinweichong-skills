@@ -20,7 +20,7 @@
     },
     {
       "name": "ui-craft",
-      "description": "Frontend design for coding agents: intent-driven UX laws applied while building UI, and a refine-design audit that finds AI-slop tells and usability gaps and proposes evidence-backed fixes",
+      "description": "Frontend design for coding agents: set up a project's design source once, plan new screens with UX laws as concrete decisions, audit UI for AI-slop and usability gaps with evidence, and a Stop-hook slop guard on changed UI",
       "source": "./engineering/ui-craft",
       "category": "development",
       "author": {
