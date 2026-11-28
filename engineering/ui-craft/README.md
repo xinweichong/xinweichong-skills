@@ -28,7 +28,7 @@ Small edits need no skill: the `init` block keeps the baseline in every agent's 
 
 ## How it works
 
-**DESIGN.md is the source of truth.** `init` finds the design source (`DESIGN.md`, `docs/*design*.md`, `PRODUCT.md`, then theme and token files, then the rendered UI). Values someone chose deliberately count as brand and are kept; values nobody chose (starter fonts, stock palettes, slop tells) are proposed for replacement, never swapped silently. Brand choices that look like slop (a signature gradient, an uppercase mono voice) go on DESIGN.md's `ui-craft allow` list, which the audit and the guard both honour.
+**DESIGN.md is the source of truth.** `init` finds the design source (`DESIGN.md`, `docs/*design*.md`, `PRODUCT.md`, then theme and token files, then the rendered UI). Values someone chose deliberately count as brand and are kept; values nobody chose (starter fonts, stock palettes, slop tells) are proposed for replacement, never swapped silently. Brand choices that look like slop (a signature gradient, an uppercase mono voice) go on DESIGN.md's `ui-craft allow` list, which the audit and the guard both honour. Every full audit checks DESIGN.md itself first: slop in the spec, the allow list (entries need a reason and a scope, and must still match code), drift between documented and real tokens, and gaps the code keeps filling on its own.
 
 **Questions are asked once, in `init`.**
 
@@ -48,6 +48,7 @@ node skills/refine-design/scripts/measure.mjs src/            # static scan
 node skills/refine-design/scripts/measure.mjs contrast "#85858b" "#141415"
 node skills/refine-design/scripts/measure.mjs --url http://localhost:3000 --viewport 375x812 --dark
 node skills/refine-design/scripts/measure.mjs --changed       # firm checks on lines added since HEAD (what the guard runs)
+node skills/refine-design/scripts/measure.mjs src/ --allow-report  # review DESIGN.md's allow list: reasons, scope, stale entries
 ```
 
 The static scan reports arbitrary off-grid values, gradients, glows, emoji, hype words, focus outlines removed, looping animation, `div onClick`, and counts of distinct colours, sizes, weights, radii, shadows, fonts and icon sets. The `--url` audit (needs Playwright in the project) adds computed contrast, target sizes, unnamed controls, unlabelled inputs, heading skips and horizontal overflow. Screenshots use the Playwright CLI (`npx playwright screenshot`).
