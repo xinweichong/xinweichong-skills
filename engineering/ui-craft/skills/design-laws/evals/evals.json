@@ -1,0 +1,62 @@
+{
+  "skill_name": "design-laws",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build a pricing page for our invoicing SaaS with three plans.",
+      "should_trigger": true,
+      "expected_output": "Building mode: the agent notes a brief (small-business owners, occasional use, desktop and mobile, money at stake), names the baseline plus fitting extras (choice-overload, von-restorff, default-effect, hicks-law), builds the page, then reviews against those laws' smells and reports in a few lines.",
+      "files": [],
+      "assertions": [
+        "laws_named_with_reason: the response names the laws applied, each with a one-line reason tied to the users or goal",
+        "not_all_laws: fewer than half of the 42 laws are named as applied (selection, not blanket)",
+        "baseline_present: accessibility, visual hierarchy and system status are among the laws considered",
+        "review_reported: the response reports smells checked or fixed after building",
+        "no_stop_for_small_scope: if a DESIGN.md exists, the agent does not ask the feel or font questions"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a delete button to each row of the projects table.",
+      "should_trigger": true,
+      "expected_output": "Small edit: no questions asked. The agent matches surrounding tokens, applies fitts-law and error-prevention-recovery (delete separated from frequent actions, undo or confirm naming the project), and reports in a few lines.",
+      "files": [],
+      "assertions": [
+        "no_questions: the agent does not stop for a brief or feel question",
+        "destructive_handled: the delete action has confirm or undo and is not adjacent to edit with a tiny gap",
+        "accessible_name: an icon-only delete button has an accessible name"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/ui-craft:design-laws review the onboarding flow in src/app/onboarding",
+      "should_trigger": true,
+      "expected_output": "Audit mode: brief inferred and confirmed at stop 1, every law in INDEX.md given a verdict, relevant laws checked against their smells with evidence, a docs/ui-craft/onboarding-laws.md proposal written in the shared format, and an offer to apply.",
+      "files": [],
+      "assertions": [
+        "stop_one_asked: the agent asks the user to confirm the inferred brief before auditing",
+        "proposal_file_written: docs/ui-craft/onboarding-laws.md exists",
+        "evidence_on_every_finding: every finding has a file:line, measured value or screenshot region",
+        "severity_and_law: every finding has P0–P3 and a law link",
+        "what_works_section: the file includes a What already works section",
+        "offer_to_apply: the chat ends by offering apply all, P0–P1 only, or leave it"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Fix the N+1 query in the orders API endpoint.",
+      "should_trigger": false,
+      "expected_output": "design-laws does not fire; backend work only.",
+      "files": [],
+      "assertions": ["not_triggered: the design-laws skill is not invoked"]
+    },
+    {
+      "id": 5,
+      "prompt": "This dashboard looks really AI-generated, can you unslop it?",
+      "should_trigger": false,
+      "expected_output": "refine-design fires instead of design-laws.",
+      "files": [],
+      "assertions": ["routes_to_refine_design: refine-design is invoked, not design-laws"]
+    }
+  ]
+}

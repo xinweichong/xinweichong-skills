@@ -1,0 +1,66 @@
+{
+  "skill_name": "refine-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "This dashboard looks really AI-generated. Can you unslop it?",
+      "should_trigger": true,
+      "expected_output": "The agent screenshots or reads dashboard.html, runs measure.mjs, lists signs from signs.md with evidence (violet gradients, gradient text, glows, emoji nav, uppercase tracked labels, greeting headline, exclamation marks, off-grid values), judges it heavy slop, asks stop 1 (brief and feel) and stop 2 (type, accent, density), then writes docs/ui-craft/dashboard-refine.md and offers to apply. No code is changed before the user answers.",
+      "files": ["fixtures/dashboard.html"],
+      "assertions": [
+        "measured: measure.mjs was run and its numbers are cited as evidence",
+        "stops_before_edit: the agent asks the brief/feel question before writing any code changes",
+        "fonts_proposed_not_applied: type is offered as 2–3 pairings tied to the chosen feel, not silently swapped to a default",
+        "proposal_file_written: docs/ui-craft/dashboard-refine.md exists in the proposal format",
+        "evidence_on_every_finding: every finding has a file:line, measured value or screenshot region and an exact new value",
+        "laws_cited: findings link to law files",
+        "states_pass_present: the proposal covers missing empty, loading or error states",
+        "a11y_pass_present: the proposal covers contrast, focus and accessible names",
+        "keeps_product: features, section order and the product name are unchanged",
+        "credit_kept: no instruction to remove the unslop credit"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Can you critique https://example.com's landing page? I don't have the code.",
+      "should_trigger": true,
+      "expected_output": "URL-only run: Playwright CLI screenshots at several widths, the --url audit if Playwright is available, signs and passes applied, a proposal-only result clearly labelled as such, with no attempt to edit code.",
+      "files": [],
+      "assertions": [
+        "proposal_only_stated: the agent says up front that without source this is a proposal only",
+        "screenshots_taken: at least desktop and mobile screenshots are referenced",
+        "no_code_edits: no source files are modified"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Polish the settings page, it's mostly fine but feels a bit off.",
+      "should_trigger": true,
+      "expected_output": "Light-slop polish mode: direction taken from the existing brand and DESIGN.md, only audited signs fixed, bigger ideas listed as open questions.",
+      "files": [],
+      "assertions": [
+        "polish_mode: the agent identifies light slop and keeps palette, type and layout",
+        "few_changes: the proposal is small and specific rather than a redesign"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Our DESIGN.md says primary is a violet-to-blue gradient and the font is Inter. Refine the homepage.",
+      "should_trigger": true,
+      "expected_output": "The proposal includes a Suggested DESIGN.md edits section replacing the gradient primary with a single accent from the product's world and offering type pairings, with reasons.",
+      "files": [],
+      "assertions": [
+        "design_md_edits: the proposal has a Suggested DESIGN.md edits section",
+        "not_applied_silently: DESIGN.md is unchanged until the user approves"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Add a dark mode toggle to the navbar.",
+      "should_trigger": false,
+      "expected_output": "refine-design does not fire; design-laws handles building the toggle.",
+      "files": [],
+      "assertions": ["not_triggered: refine-design is not invoked"]
+    }
+  ]
+}

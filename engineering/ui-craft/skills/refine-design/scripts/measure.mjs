@@ -1,0 +1,329 @@
+#!/usr/bin/env node
+// ui-craft measure: evidence for a refine-design audit. Zero dependencies (Node 18+).
+//
+//   node measure.mjs [paths...] [--json]          static scan of source files (default: .)
+//   node measure.mjs contrast <fg> <bg>            contrast ratio of two colours (hex, rgb(), hsl())
+//   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--json]
+//                                                  rendered audit; needs `playwright` resolvable from the
+//                                                  current project (npm i -D playwright). Skipped if missing.
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, extname, relative } from "node:path";
+import { createRequire } from "node:module";
+
+const argv = process.argv.slice(2);
+const asJson = argv.includes("--json");
+
+// ---------- colour maths ----------
+function parseColor(s) {
+  s = String(s).trim().toLowerCase();
+  let m;
+  if ((m = s.match(/^#([0-9a-f]{3,8})$/))) {
+    let h = m[1];
+    if (h.length <= 4) h = [...h].map((c) => c + c).join("");
+    const n = (i) => parseInt(h.slice(i, i + 2), 16);
+    return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
+  }
+  if ((m = s.match(/^rgba?\(([^)]+)\)$/))) {
+    const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    const ch = (v) => (v.endsWith("%") ? (parseFloat(v) * 255) / 100 : parseFloat(v));
+    return { r: ch(p[0]), g: ch(p[1]), b: ch(p[2]), a: p[3] !== undefined ? (p[3].endsWith("%") ? parseFloat(p[3]) / 100 : parseFloat(p[3])) : 1 };
+  }
+  if ((m = s.match(/^hsla?\(([^)]+)\)$/))) {
+    const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    const h = parseFloat(p[0]) / 360, sat = parseFloat(p[1]) / 100, l = parseFloat(p[2]) / 100;
+    const f = (n) => {
+      const k = (n + h * 12) % 12;
+      return 255 * (l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+    };
+    return { r: f(0), g: f(8), b: f(4), a: p[3] !== undefined ? parseFloat(p[3]) : 1 };
+  }
+  return null;
+}
+const lum = ({ r, g, b }) => {
+  const c = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+};
+const blend = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+function contrast(fg, bg) {
+  const f = fg.a < 1 ? blend(fg, bg) : fg;
+  const [hi, lo] = [lum(f), lum(bg)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+if (argv[0] === "contrast") {
+  const fg = parseColor(argv[1]), bg = parseColor(argv[2]);
+  if (!fg || !bg) {
+    console.error("usage: measure.mjs contrast <fg> <bg>   (hex, rgb(), hsl())");
+    process.exit(2);
+  }
+  const r = contrast(fg, bg);
+  const out = { fg: argv[1], bg: argv[2], ratio: +r.toFixed(2), AA_text: r >= 4.5, AA_large_text: r >= 3, AA_non_text: r >= 3, AAA_text: r >= 7 };
+  console.log(asJson ? JSON.stringify(out) : `${out.ratio}:1  text AA ${out.AA_text ? "pass" : "FAIL"} · large/UI AA ${out.AA_large_text ? "pass" : "FAIL"} · AAA ${out.AAA_text ? "pass" : "fail"}`);
+  process.exit(0);
+}
+
+// ---------- rendered audit ----------
+if (argv.includes("--url")) {
+  const url = argv[argv.indexOf("--url") + 1];
+  const vp = (argv.includes("--viewport") ? argv[argv.indexOf("--viewport") + 1] : "1280x800").split("x").map(Number);
+  let chromium;
+  try {
+    const req = createRequire(join(process.cwd(), "noop.js"));
+    ({ chromium } = req("playwright"));
+  } catch {
+    try {
+      ({ chromium } = createRequire(join(process.cwd(), "noop.js"))("@playwright/test"));
+    } catch {
+      console.log(asJson ? JSON.stringify({ skipped: "playwright not installed" }) : "rendered audit skipped: playwright is not resolvable from this project (npm i -D playwright && npx playwright install chromium). Static scan and `npx playwright screenshot` still work.");
+      process.exit(0);
+    }
+  }
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    try {
+      browser = await chromium.launch({ channel: "chrome" });
+    } catch {
+      console.log(asJson ? JSON.stringify({ skipped: "no browser for playwright" }) : "rendered audit skipped: playwright has no browser installed (npx playwright install chromium) and no local Chrome was found.");
+      process.exit(0);
+    }
+  }
+  const page = await browser.newPage({ viewport: { width: vp[0], height: vp[1] }, colorScheme: argv.includes("--dark") ? "dark" : "light" });
+  await page.goto(url, { waitUntil: "networkidle" });
+  const report = await page.evaluate(() => {
+    const sel = (el) => {
+      const parts = [];
+      for (let e = el; e && e.nodeType === 1 && parts.length < 4; e = e.parentElement) {
+        let s = e.tagName.toLowerCase();
+        if (e.id) { parts.unshift(`${s}#${e.id}`); break; }
+        const cls = [...e.classList].slice(0, 2).join(".");
+        if (cls) s += "." + cls;
+        parts.unshift(s);
+      }
+      return parts.join(" > ");
+    };
+    const parse = (c) => {
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+      return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 };
+    };
+    const L = ({ r, g, b }) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bgOf = (el) => {
+      let acc = null;
+      for (let e = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.backgroundImage !== "none") return { image: true };
+        const c = parse(cs.backgroundColor);
+        if (c && c.a > 0) {
+          if (!acc) acc = c;
+          else acc = { r: acc.r * acc.a + c.r * (1 - acc.a), g: acc.g * acc.a + c.g * (1 - acc.a), b: acc.b * acc.a + c.b * (1 - acc.a), a: acc.a + c.a * (1 - acc.a) };
+          if (acc.a >= 0.99) return acc;
+        }
+      }
+      return acc && acc.a > 0 ? { r: acc.r * acc.a + 255 * (1 - acc.a), g: acc.g * acc.a + 255 * (1 - acc.a), b: acc.b * acc.a + 255 * (1 - acc.a), a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+    };
+    const visible = (el) => {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0;
+    };
+    const out = { lowContrast: [], overImage: [], smallTargets: [], imgNoAlt: [], unnamedControls: [], unlabelledInputs: [], headingSkips: [], fontSizes: {}, fontFamilies: {}, textColors: {} };
+    out.htmlLang = document.documentElement.getAttribute("lang");
+    out.colorScheme = getComputedStyle(document.documentElement).colorScheme;
+    out.horizontalOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+    for (const el of document.querySelectorAll("body *")) {
+      if (!visible(el)) continue;
+      const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("");
+      if (!text) continue;
+      const cs = getComputedStyle(el);
+      out.fontSizes[cs.fontSize] = (out.fontSizes[cs.fontSize] || 0) + 1;
+      const fam = cs.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      out.fontFamilies[fam] = (out.fontFamilies[fam] || 0) + 1;
+      out.textColors[cs.color] = (out.textColors[cs.color] || 0) + 1;
+      if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(text)) continue;
+      const fg = parse(cs.color), bg = bgOf(el);
+      if (!fg) continue;
+      if (bg.image) { if (out.overImage.length < 30) out.overImage.push({ el: sel(el), text: text.slice(0, 40) }); continue; }
+      const f = fg.a < 1 ? { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) } : fg;
+      const [hi, lo] = [L(f), L(bg)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700;
+      const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+      if (ratio < need) out.lowContrast.push({ el: sel(el), text: text.slice(0, 40), ratio: +ratio.toFixed(2), need, color: cs.color, size: cs.fontSize });
+    }
+    for (const el of document.querySelectorAll("a[href], button, [role=button], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex='-1'])")) {
+      if (!visible(el)) continue;
+      const r = el.getBoundingClientRect();
+      const inlineLink = el.tagName === "A" && el.closest("p, li") && getComputedStyle(el).display === "inline";
+      if (!inlineLink && (r.width < 24 || r.height < 24)) out.smallTargets.push({ el: sel(el), w: Math.round(r.width), h: Math.round(r.height) });
+      const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.textContent.trim() || [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("")).trim();
+      if (["A", "BUTTON"].includes(el.tagName) && !name) out.unnamedControls.push({ el: sel(el) });
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && !["submit", "button", "reset", "image"].includes(el.type)) {
+        const labelled = el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`));
+        if (!labelled) out.unlabelledInputs.push({ el: sel(el), placeholder: el.getAttribute("placeholder") });
+      }
+    }
+    for (const img of document.querySelectorAll("img")) if (!img.hasAttribute("alt")) out.imgNoAlt.push({ el: sel(img), src: (img.getAttribute("src") || "").slice(0, 60) });
+    let last = 0;
+    for (const h of document.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+      const lvl = +h.tagName[1];
+      if (last && lvl > last + 1) out.headingSkips.push({ from: `h${last}`, to: `h${lvl}`, text: h.textContent.trim().slice(0, 40) });
+      last = lvl;
+    }
+    out.h1Count = document.querySelectorAll("h1").length;
+    return out;
+  });
+  await browser.close();
+  report.url = url;
+  report.viewport = vp.join("x");
+  if (asJson) console.log(JSON.stringify(report, null, 2));
+  else {
+    const n = (o) => Object.keys(o).length;
+    console.log(`# Rendered audit: ${url} @ ${report.viewport}${argv.includes("--dark") ? " dark" : ""}\n`);
+    console.log(`lang: ${report.htmlLang || "MISSING"} · color-scheme: ${report.colorScheme} · horizontal overflow: ${report.horizontalOverflow ? "YES" : "no"} · h1 count: ${report.h1Count}`);
+    console.log(`distinct font sizes: ${n(report.fontSizes)} · font families: ${Object.keys(report.fontFamilies).join(", ")} · text colours: ${n(report.textColors)}\n`);
+    const list = (title, arr, fmt) => { if (arr.length) { console.log(`## ${title} (${arr.length})`); arr.slice(0, 25).forEach((x) => console.log("- " + fmt(x))); if (arr.length > 25) console.log(`- … ${arr.length - 25} more`); console.log(); } };
+    list("Low contrast text", report.lowContrast, (x) => `${x.ratio}:1 (need ${x.need}) ${x.size} ${x.color} · "${x.text}" · ${x.el}`);
+    list("Text over an image or gradient (check contrast manually)", report.overImage, (x) => `"${x.text}" · ${x.el}`);
+    list("Targets under 24px", report.smallTargets, (x) => `${x.w}×${x.h} · ${x.el}`);
+    list("Buttons/links without accessible name", report.unnamedControls, (x) => x.el);
+    list("Inputs without label", report.unlabelledInputs, (x) => `${x.el}${x.placeholder ? ` (placeholder "${x.placeholder}")` : ""}`);
+    list("Images without alt", report.imgNoAlt, (x) => `${x.src} · ${x.el}`);
+    list("Heading level skips", report.headingSkips, (x) => `${x.from} → ${x.to} "${x.text}"`);
+  }
+  process.exit(0);
+}
+
+// ---------- static scan ----------
+const EXT = new Set([".tsx", ".jsx", ".ts", ".js", ".mjs", ".vue", ".svelte", ".astro", ".html", ".css", ".scss", ".sass", ".less", ".mdx"]);
+const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".output", "out", "coverage", ".turbo", ".vercel", "vendor", "docs"]);
+const roots = argv.filter((a) => !a.startsWith("--"));
+if (!roots.length) roots.push(".");
+const files = [];
+const walk = (p) => {
+  let st;
+  try { st = statSync(p); } catch { return; }
+  if (st.isDirectory()) { for (const f of readdirSync(p)) if (!SKIP.has(f) && !f.startsWith(".")) walk(join(p, f)); }
+  else if (EXT.has(extname(p)) && !/\.(min|test|spec|stories)\./.test(p) && st.size < 1_000_000) files.push(p);
+};
+roots.forEach(walk);
+
+const PALETTE = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const OVERUSED_FONTS = ["Inter", "Geist", "Space Grotesk", "DM Sans", "Poppins", "Manrope", "Plus Jakarta Sans", "Outfit", "Fraunces", "Playfair Display", "Instrument Serif"];
+const CHECKS = [
+  ["hue-gradient", "Gradient on a surface or element", /\bbg-gradient-to-\w+|\bbg-linear-to-\w+|\bbg-radial\b|linear-gradient\(|radial-gradient\(|conic-gradient\(/g],
+  ["gradient-text", "Gradient text", /\bbg-clip-text\b|background-clip:\s*text/g],
+  ["glow", "Coloured glow or drop-shadow", /shadow-\[[^\]]*rgba?\([^\]]*\]|box-shadow:[^;]*\b0(px)? 0(px)? \d{2,}px[^;]*rgba?\(|\bdrop-shadow-\[|\bshadow-(\w+)-500\/\d+/g],
+  ["blur-blob", "Large blur (likely a background blob)", /\bblur-(2xl|3xl)\b|filter:\s*blur\((4\d|[5-9]\d|\d{3})px\)/g],
+  ["glass", "Backdrop blur (glassmorphism)", /\bbackdrop-blur(-\w+)?\b|backdrop-filter:\s*blur/g],
+  ["transition-all", "transition-all", /\btransition-all\b|transition:\s*all\b/g],
+  ["loop-animation", "Looping animation (pulse/ping/bounce)", /\banimate-(pulse|ping|bounce)\b|animation:[^;]*infinite/g],
+  ["hover-scale", "Scale on hover", /\bhover:scale-\d+/g],
+  ["outline-none", "Focus outline removed (check a visible replacement exists)", /\b(focus:|focus-visible:)?outline-none\b|outline:\s*(none|0)\s*[;}]/g],
+  ["uppercase-tracked", "Uppercase with wide tracking", /\buppercase\b[^"'`\n]{0,80}\btracking-(wide|wider|widest|\[0\.\d+em\])|\btracking-(wide|wider|widest)\b[^"'`\n]{0,80}\buppercase\b/g],
+  ["heavy-weight", "Font weight 800–900", /\bfont-(extrabold|black)\b|font-weight:\s*(800|900)\b/g],
+  ["small-tight-tracking", "Negative tracking on small text", /\btext-(xs|sm)\b[^"'`\n]{0,60}\btracking-(tight|tighter)\b|\btracking-(tight|tighter)\b[^"'`\n]{0,60}\btext-(xs|sm)\b/g],
+  ["side-tab", "Side-tab accent border", /\bborder-l-[2-8]\b/g],
+  ["div-onclick", "Click handler on div/span", /<(div|span)\b[^>]*\son(Click|click)=/g],
+  ["img-no-alt", "img without alt", /<img\b(?![^>]*\balt=)[^>]*>/g],
+  ["emoji", "Emoji in UI source", /\p{Extended_Pictographic}/gu],
+  ["exclamation", "Exclamation mark in UI text", /(?<=[>"'`])[^<>"'`{}\n]*[A-Za-z]!+(?=[\s\p{Extended_Pictographic}\uFE0F]*[<"'`])/gu],
+  ["hype", "Hype word", /\b(supercharge[sd]?|seamless(ly)?|unlock(s|ed)?|effortless(ly)?|magical?|revolutioni[sz]e[sd]?|game[- ]chang(ing|er)|next[- ]level|cutting[- ]edge|AI[- ]powered|blazing(ly)?[- ]fast|unleash(es|ed)?|elevate[sd]?|empower(s|ed)?)\b/gi],
+  ["fake-data", "Placeholder data", /\$?123,456|\blorem ipsum\b|\[(name|x|company|user)\]|\bJohn Doe\b/gi],
+  ["em-dash", "Em dash", /—/g],
+  ["separator-tic", "Middle-dot separator", / · /g],
+  ["arrow-tic", "Arrow glyph in text", /→/g],
+  ["sparkle", "Sparkle icon", /\bSparkles?\b|✨/g],
+];
+
+const findings = Object.fromEntries(CHECKS.map(([id]) => [id, []]));
+const offGrid = [];
+const counts = { colors: new Map(), twColors: new Map(), fontSizes: new Map(), weights: new Map(), radii: new Map(), shadows: new Map(), fonts: new Map(), iconSets: new Set() };
+let hasReducedMotion = 0, hasColorScheme = 0, hasTabular = 0, animations = 0, roundedFull = 0;
+const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+
+for (const file of files) {
+  const rel = relative(process.cwd(), file);
+  const text = readFileSync(file, "utf8");
+  const lines = text.split("\n");
+  lines.forEach((line, i) => {
+    if (line.length > 2000) return;
+    const loc = `${rel}:${i + 1}`;
+    for (const [id, , re] of CHECKS) {
+      re.lastIndex = 0;
+      const m = line.match(re);
+      if (m) findings[id].push({ loc, match: m.slice(0, 3).join(" ").slice(0, 80) });
+    }
+    for (const m of line.matchAll(/\b[a-z][a-z-]*-\[(-?\d+(?:\.\d+)?)px\]/g)) {
+      const v = Math.abs(parseFloat(m[1]));
+      if (v % 4 !== 0 && v !== 1 && v !== 2) offGrid.push({ loc, match: m[0] });
+    }
+    for (const m of line.matchAll(/#[0-9a-fA-F]{3,8}\b(?![-\w])/g)) if (!/^#[0-9a-fA-F]+$/.test(m[0]) || [4, 5, 7, 9].includes(m[0].length)) bump(counts.colors, m[0].toLowerCase());
+    for (const m of line.matchAll(/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\([^)]*\)/g)) bump(counts.colors, m[0].replace(/\s+/g, ""));
+    for (const m of line.matchAll(new RegExp(`\\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|divide|decoration|accent|caret|shadow)-(${PALETTE})-(\\d{2,3})\\b`, "g"))) bump(counts.twColors, `${m[1]}-${m[2]}`);
+    for (const m of line.matchAll(/\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[(\d+(?:\.\d+)?(?:px|rem))\]|font-size:\s*([\d.]+(?:px|rem|em))/g)) bump(counts.fontSizes, m[1] || m[2] || m[3]);
+    for (const m of line.matchAll(/\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b|font-weight:\s*(\d{3})/g)) bump(counts.weights, m[1] || m[2]);
+    for (const m of line.matchAll(/\brounded(?:-(?:none|sm|md|lg|xl|2xl|3xl|full|\[[^\]]+\]))?\b(?![-\w])|border-radius:\s*([^;]+)/g)) { bump(counts.radii, m[1] ? m[1].trim() : m[0]); if (m[0] === "rounded-full") roundedFull++; }
+    for (const m of line.matchAll(/\bshadow(?:-(?:sm|md|lg|xl|2xl|inner|none|\[[^\]]+\]))?\b(?![-\w])|box-shadow:\s*([^;]+)/g)) bump(counts.shadows, m[1] ? m[1].trim() : m[0]);
+    if (/prefers-reduced-motion|motion-safe:|motion-reduce:|useReducedMotion/.test(line)) hasReducedMotion++;
+    if (/color-scheme|colorScheme/.test(line)) hasColorScheme++;
+    if (/tabular-nums|font-variant-numeric/.test(line)) hasTabular++;
+    if (/\banimate-|@keyframes|animation:|framer-motion|motion\.|transition-/.test(line)) animations++;
+    for (const m of line.matchAll(/from\s+["'](lucide-react|lucide-vue-next|lucide-svelte|react-icons[^"']*|@heroicons\/[^"']+|@phosphor-icons\/[^"']+|@tabler\/icons[^"']*|@radix-ui\/react-icons|@fortawesome\/[^"']+|react-feather|iconoir-react)["']/g)) counts.iconSets.add(m[1].split("/").slice(0, m[1].startsWith("@") ? 2 : 1).join("/"));
+    for (const m of line.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']next\/font\/google["']/g)) m[1].split(",").forEach((f) => bump(counts.fonts, f.trim().replace(/_/g, " ")));
+    for (const m of line.matchAll(/@fontsource(?:-variable)?\/([\w-]+)/g)) bump(counts.fonts, m[1].replace(/-/g, " "));
+    for (const m of line.matchAll(/fonts\.googleapis\.com\/css2?\?family=([^&"':]+)/g)) bump(counts.fonts, decodeURIComponent(m[1]).replace(/\+/g, " "));
+    for (const m of line.matchAll(/font-family:\s*["']?([^,"';]+)/g)) bump(counts.fonts, m[1].trim());
+  });
+}
+
+const fontsUsed = [...counts.fonts.keys()];
+const overused = fontsUsed.filter((f) => OVERUSED_FONTS.some((o) => f.toLowerCase().startsWith(o.toLowerCase())));
+const aiHues = [...counts.twColors.keys()].filter((k) => /^(violet|purple|indigo|fuchsia)-/.test(k));
+const summary = {
+  scanned: files.length,
+  distinct: {
+    hardcodedColors: counts.colors.size,
+    tailwindPaletteColors: counts.twColors.size,
+    fontSizes: counts.fontSizes.size,
+    fontWeights: counts.weights.size,
+    radii: counts.radii.size,
+    shadows: counts.shadows.size,
+    iconSets: counts.iconSets.size,
+  },
+  fonts: fontsUsed,
+  overusedFonts: overused,
+  iconSets: [...counts.iconSets],
+  violetFamilyClasses: aiHues,
+  roundedFull,
+  reducedMotionGuards: hasReducedMotion,
+  animationSites: animations,
+  colorSchemeDeclared: hasColorScheme > 0,
+  tabularNums: hasTabular,
+};
+const flags = [];
+if (summary.distinct.fontSizes > 8) flags.push(`${summary.distinct.fontSizes} distinct font sizes (aim for 3–6 per screen, a scale overall)`);
+if (summary.distinct.fontWeights > 3) flags.push(`${summary.distinct.fontWeights} distinct font weights`);
+if (summary.distinct.radii > 5) flags.push(`${summary.distinct.radii} distinct radii`);
+if (summary.distinct.shadows > 4) flags.push(`${summary.distinct.shadows} distinct shadows`);
+if (summary.distinct.iconSets > 1) flags.push(`${summary.distinct.iconSets} icon sets: ${summary.iconSets.join(", ")}`);
+if (summary.distinct.hardcodedColors > 24) flags.push(`${summary.distinct.hardcodedColors} hard-coded colour values (tokens missing or bypassed)`);
+if (aiHues.length) flags.push(`violet/purple/indigo/fuchsia classes in use: ${aiHues.join(", ")}`);
+if (overused.length) flags.push(`overused fonts (fine only if chosen): ${overused.join(", ")}`);
+if (animations && !hasReducedMotion) flags.push(`${animations} animation sites and no reduced-motion guard`);
+if (!hasTabular) flags.push("no tabular-nums anywhere (check figures in tables and stats)");
+const result = { summary, flags, offGridArbitraryPx: offGrid, findings: Object.fromEntries(Object.entries(findings).filter(([, v]) => v.length)) };
+
+if (asJson) console.log(JSON.stringify(result, null, 2));
+else {
+  console.log(`# Static scan: ${files.length} files\n`);
+  console.log("## Distinct values");
+  for (const [k, v] of Object.entries(summary.distinct)) console.log(`- ${k}: ${v}`);
+  console.log(`- fonts: ${fontsUsed.join(", ") || "none detected"}`);
+  console.log(`- rounded-full uses: ${roundedFull} · tabular-nums uses: ${hasTabular} · reduced-motion guards: ${hasReducedMotion} · color-scheme declared: ${summary.colorSchemeDeclared}\n`);
+  if (flags.length) { console.log("## Flags"); flags.forEach((f) => console.log(`- ${f}`)); console.log(); }
+  const list = (title, arr) => { if (!arr.length) return; console.log(`## ${title} (${arr.length})`); arr.slice(0, 15).forEach((x) => console.log(`- ${x.loc}  ${x.match}`)); if (arr.length > 15) console.log(`- … ${arr.length - 15} more (use --json for all)`); console.log(); };
+  list("Off-grid arbitrary px values", offGrid);
+  for (const [id, title] of CHECKS) list(title, findings[id]);
+}
