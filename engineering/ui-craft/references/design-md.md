@@ -101,7 +101,7 @@ Deliberate choices that match a slop check. One per line: `- <check> [in <path f
 - YYYY-MM-DD: decision and reason
 ```
 
-Check names for the allow list are the measure script's ids: `hue-gradient`, `gradient-text`, `glow`, `blur-blob`, `glass`, `transition-all`, `loop-animation`, `hover-scale`, `outline-none`, `uppercase-tracked`, `heavy-weight`, `small-tight-tracking`, `side-tab`, `div-onclick`, `img-no-alt`, `emoji`, `exclamation`, `hype`, `fake-data`, `off-grid`. An entry without `in` allows the check everywhere; keep that for true brand voices.
+Check names for the allow list are the measure script's ids: `hue-gradient`, `gradient-text`, `glow`, `blur-blob`, `glass`, `transition-all`, `loop-animation`, `hover-scale`, `outline-none`, `uppercase-tracked`, `heavy-weight`, `small-tight-tracking`, `side-tab`, `div-onclick`, `img-no-alt`, `emoji`, `exclamation`, `hype`, `fake-data`, `off-grid`. An entry without `in` allows the check everywhere; keep that for true brand voices. An entry without a reason is ignored by the slop guard.
 
 ## 7. The instructions block
 
@@ -123,3 +123,15 @@ Where it goes: `CLAUDE.md` if it's the only instructions file; `AGENTS.md` if bo
 ## 8. When DESIGN.md is missing
 
 `ui-plan` and `refine-design` never run the stops themselves. Without `DESIGN.md` they say once that `/ui-craft:init` sets the project up, then continue with values inferred by §1–3, marked as inferred in their output. Small edits made outside any skill follow the code around them.
+
+## 9. Auditing DESIGN.md
+
+DESIGN.md decides what counts as slop, so `refine-design` checks it before trusting it. Every item below gets a verdict; problems become findings in the proposal's **Suggested DESIGN.md edits** section, with severity and evidence like any other finding, applied only on confirmation.
+
+1. **Slop in the spec.** Compare DESIGN.md's own values with `skills/refine-design/references/signs.md` and the overused list in [type.md](type.md). A rule that specifies a tell ("primary: violet-to-blue gradient", "font: Inter" with no reason) is flagged where it is written, not only where it is used.
+2. **Allow list.** Run `measure.mjs <ui source dirs> --allow-report`. Each entry needs a reason, a scope (`in <path fragment>`) unless it is a true brand voice, and live matches in the code; unexplained, over-broad and stale entries are findings. List entries added since the last audit (`git log -p -- DESIGN.md`) for the person to confirm, since the slop guard tells agents they may add them.
+3. **Drift.** Compare documented tokens with the real ones (CSS variables, `@theme`, theme objects): values that differ, tokens documented but missing, tokens used but undocumented. Treat every contrast claim as a check: run `measure.mjs contrast <fg> <bg>` on each documented text/surface pair in each theme.
+4. **Brief and laws.** If the product has moved on (new screens or users in `PRODUCT.md`, routes the brief doesn't mention), flag the brief, Direction or laws in play as stale and suggest re-running `/ui-craft:init`.
+5. **Gaps.** Decisions the code keeps making that DESIGN.md doesn't cover (a light-mode text variant, a switch style, an empty-state pattern) become proposed rules, so the next agent follows them instead of improvising.
+
+Without a DESIGN.md, run step 3 against whatever design source was found and note the rest as not applicable.

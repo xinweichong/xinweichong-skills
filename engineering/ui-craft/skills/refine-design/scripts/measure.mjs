@@ -2,6 +2,7 @@
 // ui-craft measure: evidence for a refine-design audit. Zero dependencies (Node 18+).
 //
 //   node measure.mjs [paths...] [--json]          static scan of source files (default: .)
+//   node measure.mjs [paths...] --allow-report [--json]  review DESIGN.md's ui-craft allow list against the scan
 //   node measure.mjs --changed [--base <ref>] [--json]  firm checks on lines added since <ref> (default HEAD), honouring DESIGN.md's allow list
 //   node measure.mjs contrast <fg> <bg>            contrast ratio of two colours (hex, rgb(), hsl())
 //   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--storage-state auth.json] [--playwright-from <dir>] [--wait ms] [--json]
@@ -285,6 +286,21 @@ const CHECKS = [
 
 // Copy checks only make sense on text people see, so comment lines are skipped for these.
 const COPY_CHECKS = new Set(["emoji", "exclamation", "hype", "fake-data", "em-dash", "separator-tic", "arrow-tic"]);
+// Allow list from DESIGN.md: "- <check> [in <path fragment>]: why"
+function readAllow(dir) {
+  for (const f of ["DESIGN.md", "design.md", "docs/DESIGN.md"]) {
+    let text; try { text = readFileSync(join(dir, f), "utf8"); } catch { continue; }
+    const entries = [];
+    const sec = text.split(/^##\s+ui-craft allow\s*$/im)[1];
+    if (sec) for (const l of sec.split(/^##\s/m)[0].split("\n")) {
+      const m = l.match(/^\s*-\s*([a-z-]+)(?:\s+in\s+([^:]+?))?\s*:\s*(.*)$/);
+      if (m) entries.push({ id: m[1], where: m[2]?.trim(), why: m[3].trim(), line: l.trim().replace(/^-\s*/, "") });
+    }
+    return { file: f, entries };
+  }
+  return { file: null, entries: [] };
+}
+
 // ---------- changed-lines mode (the slop guard) ----------
 // node measure.mjs --changed [--base <ref>] [--json]
 // Checks only lines added since <ref> (default HEAD) plus untracked UI files, with the firm checks only,
@@ -310,14 +326,8 @@ if (argv.includes("--changed")) {
       if (set !== "all") for (let k = start; k < start + n; k++) set.add(k);
     }
   }
-  // Allow list from DESIGN.md: "- <check> [in <path fragment>]: why"
-  const allow = [];
-  for (const f of ["DESIGN.md", "design.md", "docs/DESIGN.md"]) {
-    let text; try { text = readFileSync(f, "utf8"); } catch { continue; }
-    const sec = text.split(/^##\s+ui-craft allow\s*$/im)[1];
-    if (sec) for (const l of sec.split(/^##\s/m)[0].split("\n")) { const m = l.match(/^\s*-\s*([a-z-]+)(?:\s+in\s+([^:]+?))?\s*:/); if (m) allow.push({ id: m[1], where: m[2]?.trim() }); }
-    break;
-  }
+  // Entries without a reason are not honoured, so a bare line can't switch a check off.
+  const allow = readAllow(root).entries.filter((a) => a.why);
   const allowed = (id, loc) => allow.some((a) => a.id === id && (!a.where || loc.includes(a.where)));
   const out = [];
   for (const [f, set] of added) {
@@ -427,6 +437,28 @@ if (overused.length) flags.push(`overused fonts (fine only if chosen): ${overuse
 if (animations && !hasReducedMotion) flags.push(`${animations} animation sites and no reduced-motion guard`);
 if (!hasTabular) flags.push("no tabular-nums anywhere (check figures in tables and stats)");
 const result = { summary, flags, offGridArbitraryPx: offGrid, findings: Object.fromEntries(Object.entries(findings).filter(([, v]) => v.length)) };
+
+if (argv.includes("--allow-report")) {
+  // Review DESIGN.md's allow list against the scan: reasons, scope, and whether each entry still matches code.
+  const { file, entries } = readAllow(process.cwd());
+  const ids = new Set([...CHECKS.map(([id]) => id), "off-grid"]);
+  const hits = (id) => (id === "off-grid" ? offGrid : findings[id] || []);
+  const report = entries.map((e) => {
+    const matched = hits(e.id).filter((h) => !e.where || h.loc.includes(e.where));
+    const problems = [];
+    if (!ids.has(e.id)) problems.push("unknown check id");
+    if (!e.why) problems.push("no reason given (the slop guard ignores this entry)");
+    if (!e.where) problems.push("unscoped (allowed everywhere): keep only for a true brand voice");
+    if (ids.has(e.id) && !matched.length) problems.push("stale: no matching code in the scanned paths");
+    return { entry: e.line, check: e.id, where: e.where || null, matches: matched.length, examples: matched.slice(0, 3).map((h) => h.loc), problems };
+  });
+  if (asJson) console.log(JSON.stringify({ file, entries: report }, null, 2));
+  else {
+    console.log(file ? `# Allow list in ${file}: ${entries.length} entries` : "# No DESIGN.md allow list found");
+    for (const r of report) console.log(`- ${r.entry}\n    matches: ${r.matches}${r.examples.length ? ` (${r.examples.join(", ")})` : ""}${r.problems.length ? `\n    problems: ${r.problems.join("; ")}` : ""}`);
+  }
+  process.exit(0);
+}
 
 if (asJson) console.log(JSON.stringify(result, null, 2));
 else {
