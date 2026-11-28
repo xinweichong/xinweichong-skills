@@ -3,7 +3,7 @@
 //
 //   node preview.mjs --url <url> --out <path-prefix> [--css <file>] [--clip <selector>] [--pad 24]
 //                    [--viewport 1280x800] [--dark] [--storage-state auth.json] [--init-script stub.js]
-//                    [--hide "<selector>,<selector>"] [--wait 1500] [--playwright-from <dir>]
+//                    [--hide "<selector>,<selector>"] [--wait 1500] [--min 360x200] [--playwright-from <dir>]
 //
 // Writes <prefix>-before.png and, with --css, <prefix>-after.png: the same page with the proposed CSS
 // injected (the "css-injection" method). Without --css it writes only <prefix>-before.png, which is also
@@ -47,7 +47,12 @@ async function shot(path) {
   await el.scrollIntoViewIfNeeded();
   const b = await el.boundingBox();
   if (!b) throw new Error(`--clip selector not visible: ${sel}`);
-  return page.screenshot({ path, clip: { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: Math.min(w, b.width + pad * 2), height: b.height + pad * 2 } });
+  // Grow small clips to a minimum size around the element so it is shown in context.
+  const [minW, minH] = flag("--min", "360x200").split("x").map(Number);
+  let cw = Math.min(w, Math.max(b.width + pad * 2, minW)), ch = Math.max(b.height + pad * 2, minH);
+  const cx = Math.max(0, Math.min(w - cw, b.x + b.width / 2 - cw / 2));
+  const cy = Math.max(0, b.y + b.height / 2 - ch / 2);
+  return page.screenshot({ path, clip: { x: cx, y: cy, width: cw, height: ch } });
 }
 
 await shot(`${out}-before.png`);

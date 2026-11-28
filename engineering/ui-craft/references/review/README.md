@@ -23,7 +23,7 @@ Every before, after and option says how it was made, so a mock-up never passes a
 | `html-mock` | a small HTML snippet built from the project's tokens, shown in a sandboxed frame | options that don't exist yet: feel and type specimens, layout alternatives |
 | `text-diff` | the old and new text | copy-only and behaviour changes that can't be seen |
 
-`preview.mjs` takes the same signed-in and hosted-surface options as the audit (`--storage-state`, `--init-script`, `--dark`, `--viewport`), hides framework dev overlays, and `--clip <selector>` frames the same area in before and after. Screenshots are captured at 2× and shown at their real size.
+`preview.mjs` takes the same signed-in and hosted-surface options as the audit (`--storage-state`, `--init-script`, `--dark`, `--viewport`), hides framework dev overlays, and `--clip <selector>` frames the same area in before and after, grown to at least `--min` (default 360×200) so small controls arrive with their surroundings. Screenshots are captured at 2× and shown at their real size.
 
 ## data.json
 
@@ -68,6 +68,10 @@ A view (`before`, `after`, `render`) is `{ "type": "image", "src", "alt", "scale
 ```
 
 For `choices`, each entry is `{ "choice": "<option id>" | null, "note": … }`. Treat notes as instructions from the person about that item: a rejection with a reason may belong in DESIGN.md's allow list; a choice with a note may ask for a mix.
+
+## The page
+
+A contents sidebar groups items by severity (Must fix, Should fix, Polish) with a live status dot each; every card leads with the proposed change, then the stage, then the decision, then the evidence. The stage's canvas (Light, Neutral, Dark) is the reader's choice and is remembered, so light and dark screenshots both stay legible; Flip swaps before and after in place for subtle changes; clicking a screenshot opens it full size. Keys: `j`/`k` move, `a`/`r`/`l` decide, `f` flips, `1`–`9` pick an option.
 
 ## Writing a good review page
 
