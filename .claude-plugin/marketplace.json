@@ -17,6 +17,17 @@
         "url": "https://github.com/xinweichong"
       },
       "homepage": "https://github.com/xinweichong/xinweichong-skills/tree/main/studying"
+    },
+    {
+      "name": "ui-craft",
+      "description": "Frontend design for coding agents: set up a project's design source once, plan new screens with UX laws as concrete decisions, audit UI for AI-slop and usability gaps with evidence, and a Stop-hook slop guard on changed UI",
+      "source": "./engineering/ui-craft",
+      "category": "development",
+      "author": {
+        "name": "Chong Xin Wei",
+        "url": "https://github.com/xinweichong"
+      },
+      "homepage": "https://github.com/xinweichong/xinweichong-skills/tree/main/engineering/ui-craft"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # xinweichong-skills
 
-A personal [Claude Code](https://claude.com/claude-code) plugin marketplace. Each top-level folder is a self-contained plugin (skills, commands, scripts) that can be installed independently.
+A personal [Claude Code](https://claude.com/claude-code) plugin marketplace. Each plugin is a self-contained folder (skills, commands, scripts) that can be installed independently; most sit at the top level, some inside a grouping folder like `engineering/`.
 
 ## Installing from this marketplace
 
@@ -29,6 +29,7 @@ To update later:
 | Plugin | Description |
 |---|---|
 | [`studying`](./studying) | Study-notes tooling — notes/slides → LaTeX cheatsheets, cheatsheet condensing, fact-checking notes against lecture slides, Obsidian same-file backlinking, deep lecture-slide explanations, and Canvas deadlines → Oh My Days reminders. |
+| [`ui-craft`](./engineering/ui-craft) | Frontend design for coding agents — one-time design setup, UI plans with UX laws as decisions, a full slop-and-usability audit, and a Stop-hook slop guard on changed UI. |
 
 Each plugin has its own `README.md` with what it does, any setup/initialization it needs, and requirements.
 
@@ -43,10 +44,12 @@ xinweichong-skills/
 │   ├── README.md
 │   ├── skills/
 │   └── references/
-└── (future plugins go here as sibling folders, unrelated to studying)
+├── engineering/            # grouping folder for software-engineering plugins
+│   └── ui-craft/           # one plugin, same shape as studying/
+└── .claude/skills/         # maintainer-only skills for this repo (not shipped)
 ```
 
-New, unrelated plugins can be added later as additional sibling folders, each with its own `.claude-plugin/plugin.json` and an entry added to `.claude-plugin/marketplace.json`.
+New plugins can be added as top-level folders or inside a grouping folder such as `engineering/`, each with its own `.claude-plugin/plugin.json` and an entry in `.claude-plugin/marketplace.json` whose `source` points at it.
 
 ## Contributing / forking
 
