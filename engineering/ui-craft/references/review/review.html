@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ui-craft review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f6f4; --surface: #ffffff; --sunk: #efefec; --ink: #1b1c1e; --muted: #5d6066;
+    --line: rgb(27 28 30 / 0.12); --accent: #1f5fbf; --on-accent: #ffffff;
+    --approve: #1f7a4d; --reject: #b3261e; --warn-bg: #fff4e0; --warn-ink: #7a4b00;
+    --p0: #b3261e; --p1: #a14f00; --p2: #5d6066; --p3: #5d6066;
+    --radius: 12px; --gap: 16px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141518; --surface: #1c1d21; --sunk: #232428; --ink: #ececee; --muted: #a2a5ad;
+      --line: rgb(236 236 238 / 0.12); --accent: #8ab4ff; --on-accent: #0f1420;
+      --approve: #6fcf9a; --reject: #ff8a80; --warn-bg: #3a2d14; --warn-ink: #ffd28a;
+      --p0: #ff8a80; --p1: #ffb366; --p2: #a2a5ad; --p3: #a2a5ad; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 16px 120px; }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+  h3 { font-size: 15px; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); }
+  .meta { color: var(--muted); font-size: 13px; }
+  header.page { margin-bottom: 24px; display: grid; gap: 8px; }
+  .intro { max-width: 70ch; }
+  .notice { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  section.item { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; display: grid; gap: 16px; }
+  section.item:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .item-head { display: grid; gap: 4px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+  .sev { padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+  .sev.P0 { color: var(--p0); } .sev.P1 { color: var(--p1); } .sev.P2 { color: var(--p2); } .sev.P3 { color: var(--p3); }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sunk); padding: 1px 4px; border-radius: 4px; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+  figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+  figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  figcaption strong { font-weight: 600; }
+  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sunk); }
+  .frame:has(img) { display: grid; place-items: center; }
+  .frame img { display: block; max-width: 100%; height: auto; }
+  .frame iframe { display: block; width: 100%; height: 320px; border: 0; background: #fff; }
+  .frame pre { margin: 0; padding: 12px; white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .method { color: var(--muted); }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap); }
+  label.option { position: relative; display: grid; gap: 10px; align-content: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; cursor: pointer; }
+  label.option:hover { border-color: var(--muted); }
+  label.option:has(input:checked) { border: 2px solid var(--accent); padding: 11px; }
+  label.option input { position: absolute; opacity: 0; pointer-events: none; }
+  label.option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .option-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rec { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .decide { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg label { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; cursor: pointer; font-weight: 500; border-right: 1px solid var(--line); }
+  .seg label:last-child { border-right: 0; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .seg label:has(input[value=approve]:checked) { background: var(--approve); color: var(--surface); }
+  .seg label:has(input[value=reject]:checked) { background: var(--reject); color: var(--surface); }
+  .seg label:has(input[value=later]:checked) { background: var(--sunk); }
+  textarea { width: 100%; min-height: 64px; font: inherit; color: inherit; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; resize: vertical; }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .comment summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 32px; display: inline-flex; align-items: center; }
+  footer.bar { position: fixed; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--line); }
+  footer.bar .in { max-width: 1200px; margin: 0 auto; padding: 8px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .bulk { display: flex; gap: 8px; flex-wrap: wrap; }
+  #status { font-size: 14px; }
+  #fallback { display: none; margin-top: 12px; }
+  #fallback textarea { min-height: 160px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><p class="muted">Loading review…</p></main>
+<footer class="bar" aria-label="Submit decisions"><div class="in">
+  <p id="status" role="status"></p>
+  <button class="primary" id="submit" type="button" disabled>Send decisions</button>
+</div></footer>
+<script>
+// ui-craft review page. Data comes from window.__REVIEW__ (bundled/shared copies) or ./data.json (local server).
+// Decisions go to POST ./decision (local server); without a server they are shown for copying.
+(async () => {
+  const app = document.getElementById("app");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let data = window.__REVIEW__;
+  if (!data) {
+    try { data = await (await fetch("data.json", { cache: "no-store" })).json(); }
+    catch { app.innerHTML = '<p class="notice">No review data. Open this page through <code>review.mjs</code> or a bundled copy.</p>'; return; }
+  }
+  document.title = `${data.title} · ui-craft review`;
+  const METHOD = { screenshot: "Screenshot of the running app", "css-injection": "Rendered: proposed CSS injected into the running app", worktree: "Rendered: change applied in a scratch worktree", "html-mock": "Mock-up built from the project's tokens", "text-diff": "Not rendered: text change" };
+
+  const view = (v) => {
+    if (!v) return '<div class="frame"><pre class="muted">Nothing to show</pre></div>';
+    if (v.type === "image") return `<div class="frame"><img src="${esc(v.src)}" alt="${esc(v.alt || v.caption || "")}" loading="lazy" data-scale="${+v.scale || 2}"></div>`;
+    if (v.type === "html") return `<div class="frame"><iframe sandbox="" title="${esc(v.caption || "Preview")}" style="height:${+v.height || 320}px" srcdoc="${esc(v.html)}"></iframe></div>`;
+    return `<div class="frame"><pre>${esc(v.text)}</pre></div>`;
+  };
+  const figure = (label, v) => `<figure><figcaption><strong>${label}</strong><span class="method">${esc(METHOD[v?.method] || v?.caption || "")}</span></figcaption>${view(v)}</figure>`;
+
+  let html = `<header class="page"><p class="meta">${esc(data.project || "")}${data.created ? " · " + esc(data.created) : ""}</p><h1>${esc(data.title)}</h1>${data.intro ? `<p class="intro muted">${esc(data.intro)}</p>` : ""}${data.notice ? `<p class="notice">${esc(data.notice)}</p>` : ""}</header>`;
+
+  if (data.kind === "choices") {
+    for (const q of data.questions) {
+      html += `<section class="item" aria-labelledby="q-${esc(q.id)}"><div class="item-head"><h2 id="q-${esc(q.id)}">${esc(q.title)}</h2>${q.why ? `<p class="muted">${esc(q.why)}</p>` : ""}</div>
+        <div class="options" role="radiogroup" aria-labelledby="q-${esc(q.id)}">${q.options.map((o) => `
+          <label class="option"><input type="radio" name="q:${esc(q.id)}" value="${esc(o.id)}">
+            <div class="option-head"><h3>${esc(o.label)}</h3>${o.recommended ? '<span class="rec">Recommended</span>' : ""}</div>
+            ${o.render ? view(o.render) : ""}
+            ${o.summary ? `<p>${esc(o.summary)}</p>` : ""}
+            ${o.recommended && o.reason ? `<p class="meta">Why recommended: ${esc(o.reason)}</p>` : o.reason ? `<p class="meta">${esc(o.reason)}</p>` : ""}
+          </label>`).join("")}</div>
+        <details class="comment"><summary>Add a note</summary><textarea name="note:${esc(q.id)}" aria-label="Note on ${esc(q.title)}"></textarea></details></section>`;
+    }
+  } else {
+    for (const c of data.changes) {
+      html += `<section class="item" aria-labelledby="c-${esc(c.id)}"><div class="item-head">
+          <p class="tag"><span class="sev ${esc(c.severity)}">${esc(c.severity)}</span><span class="muted">${esc(c.pass || "")}</span></p>
+          <h2 id="c-${esc(c.id)}">${esc(c.title)}</h2></div>
+        <dl class="facts">${c.evidence ? `<dt>Evidence</dt><dd>${esc(c.evidence)}</dd>` : ""}${c.change ? `<dt>Change</dt><dd>${esc(c.change)}</dd>` : ""}${c.law ? `<dt>Law</dt><dd><code>${esc(c.law)}</code></dd>` : ""}${c.sign ? `<dt>Sign</dt><dd>${esc(c.sign)}</dd>` : ""}</dl>
+        <div class="compare">${figure("Before", c.before)}${figure("After", c.after)}</div>
+        <div class="decide"><div class="seg" role="radiogroup" aria-label="Decision for ${esc(c.title)}">
+          <label><input type="radio" name="c:${esc(c.id)}" value="approve">Approve</label>
+          <label><input type="radio" name="c:${esc(c.id)}" value="reject">Reject</label>
+          <label><input type="radio" name="c:${esc(c.id)}" value="later">Decide later</label></div></div>
+        <details class="comment"><summary>Add a note</summary><textarea name="note:${esc(c.id)}" aria-label="Note on ${esc(c.title)}"></textarea></details></section>`;
+    }
+  }
+  if (data.kind !== "choices") html = html.replace("</header>", `<div class="bulk" id="bulk"><button type="button" data-bulk="P0,P1">Approve all P0–P1</button><button type="button" data-bulk="P0,P1,P2,P3">Approve all</button></div></header>`);
+  html += `<div id="fallback"><p class="notice">No local server is listening. Copy these decisions and paste them back into the chat.</p><textarea readonly aria-label="Decisions as JSON"></textarea></div>`;
+  app.innerHTML = html;
+  // Show screenshots at their CSS size (captured at 2x), never stretched past it.
+  for (const img of app.querySelectorAll("img[data-scale]")) {
+    const fit = () => { img.style.width = `${img.naturalWidth / +img.dataset.scale}px`; };
+    img.complete ? fit() : img.addEventListener("load", fit);
+  }
+
+  const items = data.kind === "choices" ? data.questions : data.changes;
+  const prefix = data.kind === "choices" ? "q:" : "c:";
+  const status = document.getElementById("status"), submit = document.getElementById("submit");
+  const decided = () => items.filter((i) => document.querySelector(`input[name="${CSS.escape(prefix + i.id)}"]:checked`)).length;
+  const update = () => {
+    const n = decided();
+    status.textContent = `${n} of ${items.length} decided`;
+    submit.disabled = n === 0;
+  };
+  app.addEventListener("change", update);
+  document.getElementById("bulk")?.addEventListener("click", (e) => {
+    const sev = e.target.dataset?.bulk?.split(",");
+    if (!sev) return;
+    for (const c of data.changes) if (sev.includes(c.severity)) { const r = document.querySelector(`input[name="${CSS.escape("c:" + c.id)}"][value=approve]`); if (r) r.checked = true; }
+    update();
+  });
+  update();
+
+  submit.addEventListener("click", async () => {
+    const out = { id: data.id, kind: data.kind, submittedAt: new Date().toISOString(), decisions: {} };
+    for (const i of items) {
+      const v = document.querySelector(`input[name="${CSS.escape(prefix + i.id)}"]:checked`)?.value ?? null;
+      const note = document.querySelector(`textarea[name="${CSS.escape("note:" + i.id)}"]`)?.value.trim() || null;
+      out.decisions[i.id] = data.kind === "choices" ? { choice: v, note } : { decision: v || "later", note };
+    }
+    try {
+      const r = await fetch("decision", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(out) });
+      if (!r.ok) throw new Error();
+      status.textContent = "Sent. You can close this tab and return to Claude.";
+      submit.disabled = true;
+    } catch {
+      const fb = document.getElementById("fallback");
+      fb.style.display = "block";
+      fb.querySelector("textarea").value = JSON.stringify(out, null, 2);
+      fb.scrollIntoView();
+      try { await navigator.clipboard.writeText(JSON.stringify(out)); status.textContent = "Copied to clipboard. Paste it into the chat."; } catch { status.textContent = "Copy the decisions below into the chat."; }
+    }
+  });
+})();
+</script>
+</body>
+</html>

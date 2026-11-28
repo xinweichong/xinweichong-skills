@@ -1,6 +1,6 @@
 {
   "name": "ui-craft",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Frontend design for coding agents: set up a project's design source once, plan new screens with UX laws as concrete decisions, audit UI for AI-slop and usability gaps with evidence, and a Stop-hook slop guard on changed UI",
   "author": {
     "name": "Chong Xin Wei",

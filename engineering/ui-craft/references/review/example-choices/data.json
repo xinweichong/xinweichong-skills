@@ -1,0 +1,31 @@
+{
+  "id": "example-type",
+  "kind": "choices",
+  "title": "Type for an invoicing app",
+  "project": "example · ui-craft init, stop 2",
+  "intro": "Each option is set with your own screen's content. Pick one; add a note if you want a mix.",
+  "questions": [
+    {
+      "id": "type",
+      "title": "Typeface pairing",
+      "why": "You chose \"calm, exact, a little warm\". These pairings carry that feel without the faces generated UI defaults to.",
+      "options": [
+        {
+          "id": "plex",
+          "label": "IBM Plex Sans + Plex Mono for figures",
+          "recommended": true,
+          "reason": "Exact and calm; the mono partner lines up amounts in tables.",
+          "render": { "type": "html", "method": "html-mock", "height": 170, "html": "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap'><div style='font-family:IBM Plex Sans,sans-serif;padding:16px;color:#1b1c1e'><div style='font-size:22px;font-weight:600'>Invoices</div><div style='display:flex;justify-content:space-between;margin-top:12px;font-size:15px'><span>Northwind Studio</span><span style='font-family:IBM Plex Mono,monospace'>$4,280.00</span></div><div style='display:flex;justify-content:space-between;margin-top:6px;font-size:15px;color:#5d6066'><span>Due 12 Dec</span><span style='font-family:IBM Plex Mono,monospace'>$312.50</span></div><button style='margin-top:14px;font:600 14px IBM Plex Sans;padding:8px 14px;border-radius:8px;border:0;background:#1f5fbf;color:#fff'>Create invoice</button></div>" },
+          "summary": "Engineered, neutral, very legible at small sizes."
+        },
+        {
+          "id": "albert",
+          "label": "Albert Sans",
+          "reason": "Warmer, rounder; friendlier for occasional users.",
+          "render": { "type": "html", "method": "html-mock", "height": 170, "html": "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600&display=swap'><div style='font-family:Albert Sans,sans-serif;padding:16px;color:#1b1c1e'><div style='font-size:22px;font-weight:600'>Invoices</div><div style='display:flex;justify-content:space-between;margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums'><span>Northwind Studio</span><span>$4,280.00</span></div><div style='display:flex;justify-content:space-between;margin-top:6px;font-size:15px;color:#5d6066;font-variant-numeric:tabular-nums'><span>Due 12 Dec</span><span>$312.50</span></div><button style='margin-top:14px;font:600 14px Albert Sans;padding:8px 14px;border-radius:8px;border:0;background:#1f5fbf;color:#fff'>Create invoice</button></div>" },
+          "summary": "Soft and human, still tidy in tables."
+        }
+      ]
+    }
+  ]
+}
