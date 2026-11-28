@@ -107,8 +107,9 @@
   html[data-canvas="neutral"] { --canvas: var(--canvas-neutral); --canvas-ink: #111214; }
   html[data-canvas="dark"] { --canvas: var(--canvas-dark); --canvas-ink: #ededef; }
   @media (prefers-color-scheme: dark) { html[data-canvas="neutral"] { --canvas-ink: #f2f2f4; } }
-  .stage[data-view="flip"] { grid-template-columns: 1fr; }
-  .stage[data-view="flip"] .pane[hidden] { display: none; }
+  .stage[data-view="before"], .stage[data-view="after"] { grid-template-columns: 1fr; }
+  .stage[data-view="before"] [data-pane="after"], .stage[data-view="after"] [data-pane="before"] { display: none; }
+  .stage-bar .hint kbd { font: 0.6875rem ui-monospace, Menlo, monospace; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
   @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
   .pane { display: grid; gap: 8px; justify-items: center; min-width: 0; }
   .pane-label { justify-self: start; display: flex; gap: 8px; align-items: baseline; color: var(--canvas-ink); font-size: 0.8125rem; }
@@ -211,7 +212,7 @@
       <div class="item-head"><p class="kicker"><span class="sev ${esc(c.severity)}">${esc(c.severity)}</span><span>${esc(c.pass || "")}</span></p>
         <h3 id="t-${esc(c.id)}">${esc(c.title)}</h3>
         ${c.change ? `<p class="lead"><strong>Proposed:</strong> ${esc(c.change)}</p>` : ""}</div>
-      <div class="stage-bar"><div class="seg" role="group" aria-label="Compare"><button type="button" data-view="side" aria-pressed="true">Side by side</button><button type="button" data-view="flip" aria-pressed="false">Flip</button></div><span class="hint">Click a screenshot for full size · Flip swaps in place</span></div>
+      <div class="stage-bar"><div class="seg" role="group" aria-label="Compare"><button type="button" data-view="side" aria-pressed="true">Side by side</button><button type="button" data-view="before" aria-pressed="false">Before</button><button type="button" data-view="after" aria-pressed="false">After</button></div><span class="hint">Before / After show one at a time in the same place (<kbd>f</kbd> switches) · click a screenshot for full size</span></div>
       <div class="stage" data-view="side">${pane("before", c.before)}${pane("after", c.after)}</div>
       <div class="decide"><div class="seg" role="radiogroup" aria-label="Decision for ${esc(c.title)}">
         <label><input type="radio" name="${esc(name(c))}" value="approve">Approve</label>
@@ -242,7 +243,7 @@
     html += `<section class="group">${data.questions.map((q, i) => questionHtml(q, i + 1)).join("")}</section>`;
     tocHtml += `<div class="toc-group"><h2><span>Questions</span><span>${items.length}</span></h2>${data.questions.map((q) => `<a href="#i-${esc(q.id)}" data-for="${esc(q.id)}"><span class="dot"></span><span>${esc(q.title)}</span></a>`).join("")}</div>`;
   }
-  tocHtml += `<p class="keys"><kbd>j</kbd> <kbd>k</kbd> next / previous${isChanges ? `<br><kbd>a</kbd> approve · <kbd>r</kbd> reject · <kbd>l</kbd> later<br><kbd>f</kbd> flip before / after` : `<br><kbd>1</kbd>–<kbd>9</kbd> pick an option`}</p>`;
+  tocHtml += `<p class="keys"><kbd>j</kbd> <kbd>k</kbd> next / previous${isChanges ? `<br><kbd>a</kbd> approve · <kbd>r</kbd> reject · <kbd>l</kbd> later<br><kbd>f</kbd> switch before / after` : `<br><kbd>1</kbd>–<kbd>9</kbd> pick an option`}</p>`;
   html += `<section id="fallback"><p class="notice">No local server is listening, so the decisions couldn't be sent. They're copied below; paste them into the chat.</p><textarea readonly aria-label="Decisions as JSON"></textarea></section>`;
   app.innerHTML = html;
   toc.innerHTML = tocHtml;
@@ -258,23 +259,17 @@
   setCanvas(document.documentElement.dataset.canvas);
   document.addEventListener("click", (e) => { const b = e.target.closest("button[data-canvas]"); if (b) setCanvas(b.dataset.canvas); });
 
-  // Side by side / flip
+  // Side by side, or one at a time in the same place
   const setView = (item, v) => {
     const stage = $(".stage", item);
+    if (!stage) return;
     stage.dataset.view = v;
-    $$("[data-view]", item).forEach((b) => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", String(b.dataset.view === v)));
-    $$(".pane", stage).forEach((p) => { p.hidden = v === "flip" && p.dataset.pane === "before"; });
+    $$(".stage-bar button[data-view]", item).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
   };
-  const flip = (item) => {
-    const stage = $(".stage", item);
-    if (!stage || stage.dataset.view !== "flip") return item && setView(item, "flip");
-    const after = $('[data-pane="after"]', stage), before = $('[data-pane="before"]', stage);
-    const showBefore = !after.hidden;
-    after.hidden = showBefore; before.hidden = !showBefore;
-  };
+  const flip = (item) => { const s = item && $(".stage", item); if (s) setView(item, s.dataset.view === "after" ? "before" : "after"); };
   app.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
-    if (b) { const item = b.closest(".item"); return b.dataset.view === "flip" && $(".stage", item).dataset.view === "flip" ? flip(item) : setView(item, b.dataset.view); }
+    if (b) return setView(b.closest(".item"), b.dataset.view);
     const shot = e.target.closest(".shot");
     if (shot) { const d = $("#zoom"); $("img", d).src = shot.src; $("img", d).alt = shot.alt; d.showModal(); }
   });
@@ -314,6 +309,11 @@
   cards.forEach((c) => io.observe(c));
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("textarea, input[type=text]") || e.metaKey || e.ctrlKey || e.altKey || $("#zoom").open) return;
+    // The card in view right now: the one whose box covers the upper third of the viewport, else the nearest.
+    const y = innerHeight / 3;
+    current = cards.find((c) => { const r = c.getBoundingClientRect(); return r.top <= y && r.bottom >= y; })
+      || cards.reduce((best, c) => (Math.abs(c.getBoundingClientRect().top) < Math.abs(best.getBoundingClientRect().top) ? c : best), cards[0]);
+    mark(current);
     const idx = cards.indexOf(current);
     const go = (n) => { const el = cards[Math.max(0, Math.min(cards.length - 1, n))]; mark(el); el.scrollIntoView({ block: "start" }); };
     const pick = (v) => { const r = current && $(`input[value="${v}"]`, current); if (r) { r.checked = true; update(); } };

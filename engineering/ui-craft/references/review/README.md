@@ -71,7 +71,7 @@ For `choices`, each entry is `{ "choice": "<option id>" | null, "note": … }`. 
 
 ## The page
 
-A contents sidebar groups items by severity (Must fix, Should fix, Polish) with a live status dot each; every card leads with the proposed change, then the stage, then the decision, then the evidence. The stage's canvas (Light, Neutral, Dark) is the reader's choice and is remembered, so light and dark screenshots both stay legible; Flip swaps before and after in place for subtle changes; clicking a screenshot opens it full size. Keys: `j`/`k` move, `a`/`r`/`l` decide, `f` flips, `1`–`9` pick an option.
+A contents sidebar groups items by severity (Must fix, Should fix, Polish) with a live status dot each; every card leads with the proposed change, then the stage, then the decision, then the evidence. The stage's canvas (Light, Neutral, Dark) is the reader's choice and is remembered, so light and dark screenshots both stay legible; Before and After show one screenshot at a time in the same place, for subtle changes (`f` switches on the card in view); clicking a screenshot opens it full size. Keys: `j`/`k` move, `a`/`r`/`l` decide, `f` switches before and after, `1`–`9` pick an option.
 
 ## Writing a good review page
 
