@@ -31,6 +31,9 @@ Use the ask-user tool for every stop when you have one; otherwise ask in plain t
    - *Screenshot only*: read the image. Also proposal only.
 
    Screenshots: `npx playwright screenshot --full-page --viewport-size=<w>,<h> [--color-scheme=dark] <url> docs/ui-craft/shots/<screen>-<w>-<theme>.png` at 1280×800 first, then 375×812, 768×1024 and 1920×1080 for pass 13. Render at most three rounds in a run.
+   - *Signed-in apps*: never use real accounts or production data. Look for the project's own seeded test server first (e2e/journey config `webServer`, `scripts/*server*`, a demo or fixture mode) and run it with its data directory in a scratch location. Sign in once with a small Playwright script, save `storageState` to a file, and reuse it for screenshots and `measure.mjs --storage-state`.
+   - *Charts and animated screens*: take viewport screenshots (no `--full-page`) after a ~3s wait. Full-page capture resizes the page and chart libraries re-animate from zero, so charts look empty. Before reporting a missing chart, count its marks in the DOM.
+   - Fixed bars (tab bars, sticky headers) overlap content in full-page captures; judge overlap from viewport screenshots only.
 2. **Measure.** Run `node ${CLAUDE_PLUGIN_ROOT}/skills/refine-design/scripts/measure.mjs <paths of the screen's source>` for the static scan (arbitrary values, gradients, glows, emoji, hype, distinct-value counts, fonts, icon sets). When a URL is available, add `--url <url>` (and `--viewport 375x812`, `--dark`) for computed contrast, target sizes, names, labels and overflow; it skips itself when Playwright isn't installed. `measure.mjs contrast <fg> <bg>` checks any pair. These numbers are your evidence.
 3. **Audit.** Go through every section of signs.md and record each sign present with its evidence and location. Done when every section has been checked against the screen and the measure output.
 4. **Judge the scale.** Read the audit honestly:

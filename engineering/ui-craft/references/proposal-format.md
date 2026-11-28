@@ -36,7 +36,7 @@ Things to keep, so nobody "fixes" them. 3–6 bullets.
 - [ ] **<Pass>: <short title>**
   - Evidence: `src/components/Nav.tsx:42` · measured 2.9:1 on #1c1a18 · screenshot 375 light, top bar
   - Change: `text-zinc-500` → `text-zinc-400` (4.8:1)
-  - Law: [accessibility-pour](<path>) · Sign: <name from signs.md, if any>
+  - Law: `accessibility-pour` · Sign: <name from signs.md, if any>
 
 ### P1
 …
@@ -57,4 +57,4 @@ Claims to verify (e.g. "Trusted by 10,000 teams"), choices that need the owner.
 - Evidence is required. A finding without a `file:line`, a measured value, or a named screenshot region is opinion; either find the evidence or drop it.
 - Write the exact new value (class, token, hex, copy), not "improve contrast".
 - Sort by severity, then by pass order.
-- Link the law file by relative path so readers can follow the reasoning.
+- Cite laws by slug (`fitts-law`). The law files live in the ui-craft plugin, not in the audited repo, so relative links would break.

@@ -3,7 +3,8 @@
 //
 //   node measure.mjs [paths...] [--json]          static scan of source files (default: .)
 //   node measure.mjs contrast <fg> <bg>            contrast ratio of two colours (hex, rgb(), hsl())
-//   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--json]
+//   node measure.mjs --url <url> [--viewport 375x812] [--dark] [--storage-state auth.json] [--json]
+//                                                  --storage-state: a Playwright storage-state file for signed-in pages
 //                                                  rendered audit; needs `playwright` resolvable from the
 //                                                  current project (npm i -D playwright). Skipped if missing.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -89,7 +90,9 @@ if (argv.includes("--url")) {
       process.exit(0);
     }
   }
-  const page = await browser.newPage({ viewport: { width: vp[0], height: vp[1] }, colorScheme: argv.includes("--dark") ? "dark" : "light" });
+  const storageState = argv.includes("--storage-state") ? argv[argv.indexOf("--storage-state") + 1] : undefined;
+  const context = await browser.newContext({ viewport: { width: vp[0], height: vp[1] }, colorScheme: argv.includes("--dark") ? "dark" : "light", storageState });
+  const page = await context.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   const report = await page.evaluate(() => {
     const sel = (el) => {
@@ -154,8 +157,11 @@ if (argv.includes("--url")) {
     }
     for (const el of document.querySelectorAll("a[href], button, [role=button], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex='-1'])")) {
       if (!visible(el)) continue;
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       const inlineLink = el.tagName === "A" && el.closest("p, li") && getComputedStyle(el).display === "inline";
+      // A control inside a <label> is hit through the label; measure the label instead (covers sr-only inputs).
+      const label = ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && (el.closest("label") || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)));
+      if (label) r = label.getBoundingClientRect();
       if (!inlineLink && (r.width < 24 || r.height < 24)) out.smallTargets.push({ el: sel(el), w: Math.round(r.width), h: Math.round(r.height) });
       const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title") || el.textContent.trim() || [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("")).trim();
       if (["A", "BUTTON"].includes(el.tagName) && !name) out.unnamedControls.push({ el: sel(el) });
@@ -237,6 +243,8 @@ const CHECKS = [
   ["sparkle", "Sparkle icon", /\bSparkles?\b|✨/g],
 ];
 
+// Copy checks only make sense on text people see, so comment lines are skipped for these.
+const COPY_CHECKS = new Set(["emoji", "exclamation", "hype", "fake-data", "em-dash", "separator-tic", "arrow-tic"]);
 const findings = Object.fromEntries(CHECKS.map(([id]) => [id, []]));
 const offGrid = [];
 const counts = { colors: new Map(), twColors: new Map(), fontSizes: new Map(), weights: new Map(), radii: new Map(), shadows: new Map(), fonts: new Map(), iconSets: new Set() };
@@ -249,8 +257,10 @@ for (const file of files) {
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     if (line.length > 2000) return;
+    const isComment = /^\s*(\/\/|\/\*|\*|\{\/\*|<!--|#)/.test(line);
     const loc = `${rel}:${i + 1}`;
     for (const [id, , re] of CHECKS) {
+      if (isComment && COPY_CHECKS.has(id)) continue;
       re.lastIndex = 0;
       const m = line.match(re);
       if (m) findings[id].push({ loc, match: m.slice(0, 3).join(" ").slice(0, 80) });
