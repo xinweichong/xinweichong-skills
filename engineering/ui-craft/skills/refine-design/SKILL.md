@@ -20,6 +20,7 @@ References:
 - [${CLAUDE_PLUGIN_ROOT}/references/type.md](../../references/type.md): type pairings and overused faces
 - [${CLAUDE_PLUGIN_ROOT}/references/laws/INDEX.md](../../references/laws/INDEX.md): the laws every finding cites
 - [${CLAUDE_PLUGIN_ROOT}/references/proposal-format.md](../../references/proposal-format.md): the output file
+- [${CLAUDE_PLUGIN_ROOT}/references/review/README.md](../../references/review/README.md): the before/after approval page
 
 ## Depth
 
@@ -55,7 +56,7 @@ Use the ask-user tool for every stop when you have one; otherwise ask in plain t
 6. **Direction.** Take the five Direction lines (Product, Character, World, Moments, Signature) from DESIGN.md. Without DESIGN.md, infer them and mark them inferred. Taste changes that DESIGN.md doesn't settle (a new type pairing, a new accent) become proposals with 2–3 options in the proposal file, not questions here; `/ui-craft:init` is where those get decided.
 7. **Fourteen passes.** Work through passes.md in order, each across the whole screen. For every pass, open the law files it names and check the screen against each one's **Smells**. Each finding gets a severity (P0–P3), evidence, the exact new value, the law it serves, and the sign it fixes. Record whether you followed a *default* or the project overrode it. Done when all fourteen passes have been run, pass 14 has a verdict for every law in the index, and passes.md's checklist holds.
 8. **Write the proposal** to `docs/ui-craft/<screen>-refine.md` in the proposal format, including the full law verdict table, *What already works*, plan acceptance checks that failed, *Suggested DESIGN.md edits* from step 3 (with severity and evidence), *Image prompts* when a visual slot is proposed, and *Open questions* for unverified claims.
-9. **Offer to apply.** Give the counts by severity and the top P0/P1 items in chat, then ask: apply all, apply P0–P1 only, or leave it for the user's own workflow. When applying: work pass by pass in the project's own stack and components, tick each checkbox as it lands, apply approved DESIGN.md edits, re-render and re-measure once, and report what remains.
+9. **Offer to apply.** Give the counts by severity and the top P0/P1 items in chat. Then build the approval page (`kind: "changes"`): one item per finding, ordered by severity, with a before and an after framed on the same area (`preview.mjs --clip`). Render each after the cheapest honest way: `css-injection` for anything expressible as CSS, `worktree` for structural changes, `text-diff` for copy and behaviour. Without a running app, use the audit's screenshots for before and say the after isn't rendered. Open it, wait for `decision.json`, and apply only approved items; a rejection whose note says the choice is deliberate becomes a proposed `ui-craft allow` entry. When the person prefers chat, ask instead: apply all, apply P0–P1 only, or leave it for their own workflow. When applying: work pass by pass in the project's own stack and components, tick each checkbox as it lands, apply approved DESIGN.md edits, re-render and re-measure once, and report what remains.
 
 ## Keep
 

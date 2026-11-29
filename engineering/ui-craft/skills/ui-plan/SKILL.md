@@ -11,6 +11,7 @@ References:
 
 - [${CLAUDE_PLUGIN_ROOT}/references/laws/INDEX.md](../../references/laws/INDEX.md): every law, *Use when*, and the baseline
 - [${CLAUDE_PLUGIN_ROOT}/references/design-md.md](../../references/design-md.md): reading DESIGN.md; §8 when it's missing
+- [${CLAUDE_PLUGIN_ROOT}/references/review/README.md](../../references/review/README.md): rendered decision pages
 
 ## Steps
 
@@ -51,7 +52,7 @@ References:
    ```
 
    Done when every picked law has at least one decision, every data component has every state, and every decision has an acceptance check.
-5. **Confirm.** Summarise the plan in chat (job, structure, the key decisions, open questions) and ask for changes before building. Skip the wait when the person already said to just build it.
+5. **Confirm.** Summarise the plan in chat (job, structure, the key decisions, open questions) and ask for changes before building. Where a decision is visual and has real alternatives (layout, density, how a list or chart is shown, where the primary action sits), render 2–3 options on a review page (`kind: "choices"`) as `html-mock`s built from the project's tokens and components with real content, or as small prototypes in a scratch worktree, and let the person pick. Record the choices in the plan. Skip the wait when the person already said to just build it.
 6. **Build** from the plan when asked to, using the project's own components and tokens.
 7. **Check.** Walk the acceptance checks against what was built, tick the ones that hold and fix the ones that don't. Report in a few lines what passed, what was fixed and what's still open. For a deeper review, suggest `/ui-craft:refine-design`.
 

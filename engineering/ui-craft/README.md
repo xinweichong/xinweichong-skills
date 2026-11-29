@@ -37,6 +37,8 @@ Small edits need no skill: the `init` block keeps the baseline in every agent's 
 
 `ui-plan` and `refine-design` read the answers and never re-ask.
 
+**Decisions are made on rendered UI.** Wherever a choice is visual, the skills put it on a local review page instead of describing it: `init` shows feel, type, accent and density as specimens set with your product's real content; `ui-plan` shows 2–3 layout options; `refine-design` shows every finding as before and after, rendered by injecting the proposed CSS into the running app, by applying structural changes in a scratch worktree, or as a labelled text diff. You approve, reject or comment per item, and only approved changes are applied. The page is served by `scripts/review.mjs` on your machine; `--bundle` makes a single shareable file when you want to send it to someone. Format and methods: `references/review/README.md`.
+
 **The slop guard only runs where you opted in.** It does nothing unless the project's instructions file carries the `ui-craft` block. It checks lines added since the last commit, blocks once per new finding, and after that shows a warning instead of blocking again.
 
 **Laws are chosen when planning, and all checked when auditing.** Eight laws are always on (accessibility, visual hierarchy, cognitive load, Fitts, Jakob, proximity, similarity, system status). `ui-plan` picks the others that fit through each law's *Use when*, *skip when* and *tensions*; `refine-design` gives every law a verdict so nothing is silently skipped.
@@ -66,12 +68,15 @@ ui-craft/
 │   ├── laws/            # 42 law files in 9 groups, TEMPLATE.md, generated INDEX.md
 │   ├── design-md.md     # DESIGN.md discovery, brief, stops, shape, allow list, instructions block
 │   ├── proposal-format.md
+│   ├── review/          # review.html (decision page), data format, example
 │   ├── type.md          # type pairings and overused faces
 │   └── SOURCES.md       # upstream sources and versions reviewed
 ├── hooks/hooks.json     # Stop hook → scripts/slop-guard.mjs
 ├── scripts/
 │   ├── build-laws-index.mjs   # validates law files, regenerates INDEX.md
-│   └── slop-guard.mjs         # the Stop hook; no-op unless the project ran init
+│   ├── slop-guard.mjs         # the Stop hook; no-op unless the project ran init
+│   ├── review.mjs             # serves a review page locally, saves decisions, --bundle to share
+│   └── preview.mjs            # before/after screenshots, CSS injection, element clips
 └── skills/
     ├── init/
     ├── ui-plan/
